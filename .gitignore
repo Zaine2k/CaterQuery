@@ -11,6 +11,15 @@ build/
 .env.*
 !.env.example
 
+# Database (local data, dumps and credentials; SQL source in db/ is still committed)
+pgdata/
+postgres-data/
+*.dump
+*.backup
+*.pgdump
+db/local/
+.pgpass
+
 # Logs
 logs/
 *.log
