@@ -12,7 +12,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 ### Who owns what
 
-| Owner | Area | Server routes | Client pages |
+| Owner | Area | Backend routes (`backend/src/routes/`) | Frontend pages (`frontend/src/pages/`) |
 | --- | --- | --- | --- |
 | Divakar | Database, accounts, client side | `auth.js`, `bookings.js`, `payments.js` | Login, Register, Client dashboard |
 | Zaine | Admin dishes and menus | `dishes.js`, `menus.js` | Admin dishes, Admin menu builder |
@@ -107,14 +107,23 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 | | [node-postgres (pg)](https://node-postgres.com) 8 | Connects the API to PostgreSQL |
 | Database | [PostgreSQL](https://www.postgresql.org) | Relational store for events, dishes, ingredients, tags and users |
 | Hosting | [Vercel](https://vercel.com) | Production deployment |
-| Tooling | npm workspaces, [concurrently](https://github.com/open-cli-tools/concurrently) | One install, and one command to run the client and server together |
+| Tooling | npm workspaces, [concurrently](https://github.com/open-cli-tools/concurrently) | One install, and one command to run the frontend and backend together |
 
 ## Project structure
 
 ```
-client/     React frontend
-server/     Express API
-db/         SQL schema
+frontend/                React app (Vite)
+  src/
+    api/                 Data calls (currently mock data)
+    components/          Shared UI pieces
+    lib/                 Auth and helpers
+    pages/               One file per page
+backend/                 Express API
+  src/
+    routes/              One file per route group
+    db.js                PostgreSQL connection
+  .env.example           Copy to .env
+db/                      SQL schema, procedures and seed data
 ```
 
 ## Getting started
@@ -122,12 +131,12 @@ db/         SQL schema
 You need Node.js 20+ and PostgreSQL.
 
 ```bash
-# 1. Install dependencies (root, client and server)
+# 1. Install dependencies (root, frontend and backend)
 npm install
 
-# 2. Create the database and configure the server
+# 2. Create the database and configure the backend
 createdb caterquery
-cp server/.env.example server/.env   # then edit DATABASE_URL if needed
+cp backend/.env.example backend/.env   # then edit DATABASE_URL if needed
 
 # 3. Create the tables
 npm run db:schema
