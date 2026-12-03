@@ -1,34 +1,25 @@
-import { useEffect } from 'react';
-import { DishPhoto } from './DishCard';
+import DishPhoto from './DishPhoto';
+import FactList from '../ui/FactList';
+import Modal from '../ui/Modal';
 
+// Popup with a dish's allergens, dietary tags and ingredients.
 export default function DishDetail({ dish, tags, ingredients, onClose }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const names = (kind) => tags.filter((t) => t.kind === kind && dish.tagIds.includes(t.id)).map((t) => t.name);
   const allergens = names('allergen');
-  const diet = names('diet');
   const ingredientNames = ingredients.filter((i) => dish.ingredientIds.includes(i.id)).map((i) => i.name);
 
   return (
-    <div className="backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={dish.name} onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={onClose} aria-label="Close">×</button>
-        <DishPhoto dish={dish} />
-        <h2>{dish.name}</h2>
-        {dish.description && <p>{dish.description}</p>}
-        <dl className="facts">
-          <dt>Contains</dt>
-          <dd className={allergens.length ? 'warn' : ''}>{allergens.join(', ') || 'No listed allergens'}</dd>
-          <dt>Dietary</dt>
-          <dd>{diet.join(', ') || '—'}</dd>
-          <dt>Ingredients</dt>
-          <dd>{ingredientNames.join(', ') || '—'}</dd>
-        </dl>
-      </div>
-    </div>
+    <Modal label={dish.name} onClose={onClose}>
+      <DishPhoto dish={dish} />
+      <h2>{dish.name}</h2>
+      {dish.description && <p>{dish.description}</p>}
+      <FactList
+        items={[
+          ['Contains', allergens.join(', ') || 'No listed allergens', { warn: allergens.length > 0 }],
+          ['Dietary', names('diet').join(', ') || '—'],
+          ['Ingredients', ingredientNames.join(', ') || '—'],
+        ]}
+      />
+    </Modal>
   );
 }

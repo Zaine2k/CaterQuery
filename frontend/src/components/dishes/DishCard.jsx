@@ -1,17 +1,11 @@
+import DishPhoto from './DishPhoto';
 import TagBadges from './TagBadges';
 
-export function DishPhoto({ dish }) {
-  return dish.photoUrl ? (
-    <img className="photo" src={dish.photoUrl} alt="" />
-  ) : (
-    <div className="photo placeholder" aria-hidden>{dish.name[0]}</div>
-  );
-}
-
-export default function DishCard({ dish, tags, onClick, selected, action }) {
+// Clickable dish summary. `selected` highlights it (used by the menu builder).
+export default function DishCard({ dish, tags, onClick, selected }) {
   return (
     <div className={`dish-card ${selected ? 'selected' : ''}`}>
-      <button type="button" className="dish-main" onClick={onClick}>
+      <button type="button" className="dish-main" onClick={onClick} aria-pressed={selected}>
         <DishPhoto dish={dish} />
         <div className="dish-body">
           <strong>{dish.name}</strong>
@@ -19,7 +13,6 @@ export default function DishCard({ dish, tags, onClick, selected, action }) {
           <TagBadges tagIds={dish.tagIds} tags={tags} />
         </div>
       </button>
-      {action}
     </div>
   );
 }

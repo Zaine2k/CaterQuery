@@ -1,33 +1,27 @@
-import Chip from './Chip';
-import { toggle } from '../lib/format';
+import ChipGroup from '../ui/ChipGroup';
+import { TextButton } from '../ui/Button';
 
-// value: { diet: number[], free: number[] }
+// "Diet" (must have all) and "Free from" (must have none) filters.
+// value: { diet: number[], free: number[] }; onChange receives the same shape.
 export default function TagFilter({ tags, value, onChange }) {
-  const diet = tags.filter((t) => t.kind === 'diet');
-  const allergens = tags.filter((t) => t.kind === 'allergen');
   const active = value.diet.length + value.free.length > 0;
-
   return (
     <div className="filter">
-      <div className="chip-row">
-        <span className="label">Diet</span>
-        {diet.map((t) => (
-          <Chip key={t.id} on={value.diet.includes(t.id)} onClick={() => onChange({ ...value, diet: toggle(value.diet, t.id) })}>
-            {t.name}
-          </Chip>
-        ))}
-      </div>
-      <div className="chip-row">
-        <span className="label">Free from</span>
-        {allergens.map((t) => (
-          <Chip key={t.id} kind="allergen" on={value.free.includes(t.id)} onClick={() => onChange({ ...value, free: toggle(value.free, t.id) })}>
-            {t.name}
-          </Chip>
-        ))}
-        {active && (
-          <button type="button" className="link" onClick={() => onChange({ diet: [], free: [] })}>Clear</button>
-        )}
-      </div>
+      <ChipGroup
+        label="Diet"
+        options={tags.filter((t) => t.kind === 'diet')}
+        value={value.diet}
+        onChange={(diet) => onChange({ ...value, diet })}
+      />
+      <ChipGroup
+        label="Free from"
+        kind="allergen"
+        options={tags.filter((t) => t.kind === 'allergen')}
+        value={value.free}
+        onChange={(free) => onChange({ ...value, free })}
+      >
+        {active && <TextButton onClick={() => onChange({ ...value, diet: [], free: [] })}>Clear</TextButton>}
+      </ChipGroup>
     </div>
   );
 }

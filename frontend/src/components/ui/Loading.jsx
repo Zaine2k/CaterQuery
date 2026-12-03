@@ -1,3 +1,5 @@
+import EmptyState from './EmptyState';
+
 export default function Loading() {
-  return <p className="muted">Loading…</p>;
+  return <EmptyState>Loading…</EmptyState>;
 }

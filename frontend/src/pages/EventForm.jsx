@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
-import { filterDishes, toggle } from '../lib/format';
-import Chip from '../components/Chip';
-import DishCard from '../components/DishCard';
-import Loading from '../components/Loading';
-import TagFilter from '../components/TagFilter';
+import { toggle } from '../lib/format';
+import { Button, ButtonLink, Card, Chip, ChipGroup, DishBrowser, ErrorText, Field, FormActions, Loading, PageHeader } from '../components';
 
 const EMPTY = { name: '', clientId: '', date: '', venue: '', guestCount: '', dishIds: [], staffIds: [] };
 
@@ -13,14 +10,13 @@ export default function EventForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [form, setForm] = useState(null);
-  const [ref, setRef] = useState(null);
-  const [filter, setFilter] = useState({ diet: [], free: [], search: '' });
+  const [options, setOptions] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([id ? api.event(id) : EMPTY, api.dishes(), api.tags(), api.users()]).then(([event, dishes, tags, users]) => {
       setForm(event ?? EMPTY);
-      setRef({
+      setOptions({
         dishes,
         tags,
         clients: users.filter((u) => u.role === 'client'),
@@ -31,9 +27,10 @@ export default function EventForm() {
 
   if (!form) return <Loading />;
 
+  const backTo = id ? `/events/${id}` : '/events';
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  const shown = filterDishes(ref.dishes, filter);
-  const selected = ref.dishes.filter((d) => form.dishIds.includes(d.id));
+  const toggleDish = (dish) => setForm({ ...form, dishIds: toggle(form.dishIds, dish.id) });
+  const selected = options.dishes.filter((d) => form.dishIds.includes(d.id));
 
   async function save(e) {
     e.preventDefault();
@@ -48,81 +45,47 @@ export default function EventForm() {
 
   return (
     <form onSubmit={save} className="stack">
-      <Link to={id ? `/events/${id}` : '/events'} className="back">← Back</Link>
-      <h1>{id ? 'Edit event' : 'New event'}</h1>
+      <PageHeader title={id ? 'Edit event' : 'New event'} back={{ to: backTo }} />
 
-      <section className="card form-grid">
-        <label className="span-2">
-          Event name
+      <Card as="section" className="form-grid">
+        <Field label="Event name" wide>
           <input value={form.name} onChange={set('name')} required />
-        </label>
-        <label>
-          Client
+        </Field>
+        <Field label="Client">
           <select value={form.clientId} onChange={set('clientId')} required>
             <option value="" disabled>Select a client</option>
-            {ref.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {options.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-        </label>
-        <label>
-          Date
+        </Field>
+        <Field label="Date">
           <input type="date" value={form.date} onChange={set('date')} required />
-        </label>
-        <label>
-          Venue
+        </Field>
+        <Field label="Venue">
           <input value={form.venue} onChange={set('venue')} required />
-        </label>
-        <label>
-          Expected guests
+        </Field>
+        <Field label="Expected guests">
           <input type="number" min="1" value={form.guestCount} onChange={set('guestCount')} required />
-        </label>
-      </section>
+        </Field>
+      </Card>
 
-      <section className="card stack">
-        <h2>Staff</h2>
-        <div className="chip-row">
-          {ref.staff.map((s) => (
-            <Chip key={s.id} on={form.staffIds.includes(s.id)} onClick={() => setForm({ ...form, staffIds: toggle(form.staffIds, s.id) })}>
-              {s.name}
-            </Chip>
-          ))}
-        </div>
-      </section>
+      <Card as="section" title="Staff" className="stack">
+        <ChipGroup options={options.staff} value={form.staffIds} onChange={(staffIds) => setForm({ ...form, staffIds })} />
+      </Card>
 
-      <section className="card stack">
-        <h2>Menu <span className="muted">({selected.length} selected)</span></h2>
+      <Card as="section" title={`Menu (${selected.length} selected)`} className="stack">
         {selected.length > 0 && (
           <div className="chip-row">
-            {selected.map((d) => (
-              <Chip key={d.id} on onClick={() => setForm({ ...form, dishIds: toggle(form.dishIds, d.id) })}>
-                {d.name} ×
-              </Chip>
-            ))}
+            {selected.map((d) => <Chip key={d.id} on onClick={() => toggleDish(d)}>{d.name} ×</Chip>)}
           </div>
         )}
-        <input type="search" placeholder="Search dishes" value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />
-        <TagFilter tags={ref.tags} value={filter} onChange={(v) => setFilter({ ...filter, ...v })} />
-        <div className="grid">
-          {shown.map((d) => {
-            const on = form.dishIds.includes(d.id);
-            return (
-              <DishCard
-                key={d.id}
-                dish={d}
-                tags={ref.tags}
-                selected={on}
-                onClick={() => setForm({ ...form, dishIds: toggle(form.dishIds, d.id) })}
-              />
-            );
-          })}
-        </div>
-        {!shown.length && <p className="muted">No dishes match these filters.</p>}
-      </section>
+        <DishBrowser dishes={options.dishes} tags={options.tags} onSelect={toggleDish} isSelected={(d) => form.dishIds.includes(d.id)} />
+      </Card>
 
-      {error && <p className="error">{error}</p>}
-      <div className="actions sticky-actions">
-        <button className="btn primary">Save event</button>
-        <Link className="btn" to={id ? `/events/${id}` : '/events'}>Cancel</Link>
-      </div>
+      <ErrorText>{error}</ErrorText>
+      <FormActions>
+        <Button type="submit" variant="primary">Save event</Button>
+        <ButtonLink to={backTo}>Cancel</ButtonLink>
+      </FormActions>
     </form>
   );
 }
