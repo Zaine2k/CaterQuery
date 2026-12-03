@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { Button, Chip, ErrorText, Field } from '../components';
 
 const DEMO = [
   ['Admin', 'admin@caterquery.test'],
@@ -33,22 +34,18 @@ export default function Login() {
     <div className="center">
       <form className="card stack narrow" onSubmit={submit}>
         <h1>CaterQuery</h1>
-        <label>
-          Email
+        <Field label="Email">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
-        </label>
-        <label>
-          Password
+        </Field>
+        <Field label="Password">
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <button className="btn primary">Sign in</button>
+        </Field>
+        <ErrorText>{error}</ErrorText>
+        <Button type="submit" variant="primary">Sign in</Button>
         <div className="chip-row">
           <span className="label">Demo</span>
           {DEMO.map(([label, demoEmail]) => (
-            <button key={label} type="button" className="chip" onClick={() => { setEmail(demoEmail); setPassword('password'); }}>
-              {label}
-            </button>
+            <Chip key={label} onClick={() => { setEmail(demoEmail); setPassword('password'); }}>{label}</Chip>
           ))}
         </div>
       </form>

@@ -123,6 +123,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .date-block { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
 .detail-layout { display: grid; grid-template-columns: 1fr auto; gap: 1rem; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; }
+.fact { display: contents; }
 .facts dt { color: var(--muted); font-size: 0.875rem; }
 .facts dd { margin: 0; }
 .facts .warn { color: var(--warn); font-weight: 600; }
