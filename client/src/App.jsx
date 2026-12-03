@@ -1,44 +1,34 @@
-import { useEffect, useState } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RequireAuth } from './lib/auth';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import EventList from './pages/EventList';
+import EventDetail from './pages/EventDetail';
+import EventForm from './pages/EventForm';
+import DishList from './pages/DishList';
+import DishForm from './pages/DishForm';
+import MenuPage from './pages/MenuPage';
 
-function Home() {
-  const [status, setStatus] = useState('checking...');
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus('unreachable'));
-  }, []);
-
-  return (
-    <main>
-      <h1>CaterQuery</h1>
-      <p>API status: {status}</p>
-      <nav>
-        <Link to="/admin">Admin</Link> · <Link to="/staff">Staff</Link> ·{' '}
-        <Link to="/menu/demo">Client menu</Link>
-      </nav>
-    </main>
-  );
-}
-
-const Placeholder = ({ title }) => (
-  <main>
-    <h1>{title}</h1>
-    <p>Coming soon.</p>
-    <Link to="/">Back</Link>
-  </main>
-);
+const admin = (el) => <RequireAuth roles={['admin']}>{el}</RequireAuth>;
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/admin" element={<Placeholder title="Admin dashboard" />} />
-      <Route path="/staff" element={<Placeholder title="Staff events" />} />
-      {/* Target of each event's QR code */}
-      <Route path="/menu/:eventId" element={<Placeholder title="Event menu" />} />
+      <Route path="/login" element={<Login />} />
+      {/* QR code target: public, no sign-in */}
+      <Route path="/menu/:token" element={<MenuPage />} />
+
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+        <Route path="/events" element={<EventList />} />
+        <Route path="/events/new" element={admin(<EventForm />)} />
+        <Route path="/events/:id" element={<EventDetail />} />
+        <Route path="/events/:id/edit" element={admin(<EventForm />)} />
+        <Route path="/dishes" element={admin(<DishList />)} />
+        <Route path="/dishes/new" element={admin(<DishForm />)} />
+        <Route path="/dishes/:id/edit" element={admin(<DishForm />)} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/events" replace />} />
     </Routes>
   );
 }
