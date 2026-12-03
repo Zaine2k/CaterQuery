@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './lib/auth';
-import Layout from './components/Layout';
+import { Layout } from './components';
 import Login from './pages/Login';
 import EventList from './pages/EventList';
 import EventDetail from './pages/EventDetail';

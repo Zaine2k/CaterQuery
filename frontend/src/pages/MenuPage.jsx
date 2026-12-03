@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatDate } from '../lib/format';
-import Loading from '../components/Loading';
-import MenuView from '../components/MenuView';
+import { Loading, MenuView } from '../components';
 
 // Public page opened from an event's QR code. No sign-in required.
 export default function MenuPage() {

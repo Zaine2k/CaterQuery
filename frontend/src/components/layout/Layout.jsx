@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../lib/auth';
+import { useAuth } from '../../lib/auth';
+import { Button } from '../ui/Button';
 
+// Signed-in shell: top bar with role-based nav, then the current page.
 export default function Layout() {
   const { user, logout } = useAuth();
   return (
@@ -13,7 +15,7 @@ export default function Layout() {
         </nav>
         <div className="user">
           <span className="muted">{user.name} · {user.role}</span>
-          <button className="btn small" onClick={logout}>Sign out</button>
+          <Button size="small" onClick={logout}>Sign out</Button>
         </div>
       </header>
       <main>

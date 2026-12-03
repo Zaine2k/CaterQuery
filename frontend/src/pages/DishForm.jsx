@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
-import { toggle } from '../lib/format';
-import Chip from '../components/Chip';
-import Loading from '../components/Loading';
+import { Button, ButtonLink, Card, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader } from '../components';
 
 const EMPTY = { name: '', description: '', photoUrl: '', ingredientIds: [], tagIds: [] };
 
@@ -27,7 +25,9 @@ export default function DishForm() {
   if (!form) return <Loading />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  const toggleTag = (tagId) => setForm({ ...form, tagIds: toggle(form.tagIds, tagId) });
+  const tagsOf = (kind) => tags.filter((t) => t.kind === kind);
+  // Diet and allergen chips both toggle ids in the same tagIds list.
+  const setTagIds = (tagIds) => setForm({ ...form, tagIds });
 
   async function addIngredient() {
     const name = newIngredient.trim();
@@ -54,49 +54,35 @@ export default function DishForm() {
     }
   }
 
-  const tagChips = (kind) =>
-    tags.filter((t) => t.kind === kind).map((t) => (
-      <Chip key={t.id} kind={kind === 'allergen' ? 'allergen' : ''} on={form.tagIds.includes(t.id)} onClick={() => toggleTag(t.id)}>
-        {t.name}
-      </Chip>
-    ));
-
   return (
     <form onSubmit={save} className="stack">
-      <Link to="/dishes" className="back">← Dishes</Link>
-      <h1>{id ? 'Edit dish' : 'New dish'}</h1>
+      <PageHeader title={id ? 'Edit dish' : 'New dish'} back={{ to: '/dishes', label: 'Dishes' }} />
 
-      <section className="card form-grid">
-        <label className="span-2">
-          Name
+      <Card as="section" className="form-grid">
+        <Field label="Name" wide>
           <input value={form.name} onChange={set('name')} required />
-        </label>
-        <label className="span-2">
-          Description
+        </Field>
+        <Field label="Description" wide>
           <textarea rows="2" value={form.description} onChange={set('description')} />
-        </label>
-        <label className="span-2">
-          Photo URL
+        </Field>
+        <Field label="Photo URL" wide>
           <input type="url" value={form.photoUrl} onChange={set('photoUrl')} placeholder="https://" />
-        </label>
-      </section>
+        </Field>
+      </Card>
 
-      <section className="card stack">
+      <Card as="section" className="stack">
         <h2>Dietary</h2>
-        <div className="chip-row">{tagChips('diet')}</div>
+        <ChipGroup options={tagsOf('diet')} value={form.tagIds} onChange={setTagIds} />
         <h2>Contains allergens</h2>
-        <div className="chip-row">{tagChips('allergen')}</div>
-      </section>
+        <ChipGroup kind="allergen" options={tagsOf('allergen')} value={form.tagIds} onChange={setTagIds} />
+      </Card>
 
-      <section className="card stack">
-        <h2>Ingredients</h2>
-        <div className="chip-row">
-          {[...ingredients].sort((a, b) => a.name.localeCompare(b.name)).map((i) => (
-            <Chip key={i.id} on={form.ingredientIds.includes(i.id)} onClick={() => setForm({ ...form, ingredientIds: toggle(form.ingredientIds, i.id) })}>
-              {i.name}
-            </Chip>
-          ))}
-        </div>
+      <Card as="section" title="Ingredients" className="stack">
+        <ChipGroup
+          options={[...ingredients].sort((a, b) => a.name.localeCompare(b.name))}
+          value={form.ingredientIds}
+          onChange={(ingredientIds) => setForm({ ...form, ingredientIds })}
+        />
         <div className="inline">
           <input
             placeholder="Add an ingredient"
@@ -104,16 +90,16 @@ export default function DishForm() {
             onChange={(e) => setNewIngredient(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addIngredient(); } }}
           />
-          <button type="button" className="btn" onClick={addIngredient}>Add</button>
+          <Button onClick={addIngredient}>Add</Button>
         </div>
-      </section>
+      </Card>
 
-      {error && <p className="error">{error}</p>}
-      <div className="actions sticky-actions">
-        <button className="btn primary">Save dish</button>
-        <Link className="btn" to="/dishes">Cancel</Link>
-        {id && <button type="button" className="btn danger push" onClick={remove}>Delete</button>}
-      </div>
+      <ErrorText>{error}</ErrorText>
+      <FormActions>
+        <Button type="submit" variant="primary">Save dish</Button>
+        <ButtonLink to="/dishes">Cancel</ButtonLink>
+        {id && <Button variant="danger" className="push" onClick={remove}>Delete</Button>}
+      </FormActions>
     </form>
   );
 }

@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { byId, formatDate, today } from '../lib/format';
-import Chip from '../components/Chip';
-import Loading from '../components/Loading';
+import { byId, today } from '../lib/format';
+import { ButtonLink, Chip, EmptyState, EventRow, Loading, PageHeader, TextButton } from '../components';
 
 export default function EventList() {
   const { user } = useAuth();
@@ -29,13 +27,19 @@ export default function EventList() {
   const now = today();
   const upcoming = list.filter((e) => e.date >= now).sort((a, b) => a.date.localeCompare(b.date));
   const past = list.filter((e) => e.date < now).sort((a, b) => b.date.localeCompare(a.date));
+  const clientName = (e) => (user.role !== 'client' ? users[e.clientId]?.name : undefined);
+
+  const group = (items, past) => (
+    <ul className={`event-list ${past ? 'past' : ''}`}>
+      {items.map((e) => <li key={e.id}><EventRow event={e} clientName={clientName(e)} /></li>)}
+    </ul>
+  );
 
   return (
     <>
-      <div className="page-head">
-        <h1>{user.role === 'client' ? 'My events' : 'Events'}</h1>
-        {user.role === 'admin' && <Link className="btn primary" to="/events/new">New event</Link>}
-      </div>
+      <PageHeader title={user.role === 'client' ? 'My events' : 'Events'}>
+        {user.role === 'admin' && <ButtonLink variant="primary" to="/events/new">New event</ButtonLink>}
+      </PageHeader>
 
       {user.role === 'staff' && (
         <div className="chip-row">
@@ -44,38 +48,16 @@ export default function EventList() {
         </div>
       )}
 
-      <EventGroup events={upcoming} users={users} showClient={user.role !== 'client'} empty="No upcoming events." />
+      {upcoming.length ? group(upcoming) : <EmptyState>No upcoming events.</EmptyState>}
 
       {past.length > 0 && (
         <>
-          <button className="link" onClick={() => setShowPast(!showPast)}>
+          <TextButton onClick={() => setShowPast(!showPast)}>
             {showPast ? 'Hide' : 'Show'} past events ({past.length})
-          </button>
-          {showPast && <EventGroup events={past} users={users} showClient={user.role !== 'client'} past />}
+          </TextButton>
+          {showPast && group(past, true)}
         </>
       )}
     </>
-  );
-}
-
-function EventGroup({ events, users, showClient, past, empty }) {
-  if (!events.length) return empty ? <p className="muted">{empty}</p> : null;
-  return (
-    <ul className={`event-list ${past ? 'past' : ''}`}>
-      {events.map((e) => (
-        <li key={e.id}>
-          <Link to={`/events/${e.id}`} className="event-row">
-            <div className="date-block">{formatDate(e.date)}</div>
-            <div>
-              <strong>{e.name}</strong>
-              <div className="muted">
-                {e.venue} · {e.guestCount} guests · {e.dishIds.length} dishes
-                {showClient && users[e.clientId] && ` · ${users[e.clientId].name}`}
-              </div>
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
