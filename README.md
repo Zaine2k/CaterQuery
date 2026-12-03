@@ -4,6 +4,91 @@ A mobile-friendly web app that gives a catering business one place to manage its
 
 CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
+## Status and task delegation
+
+**Due Friday, Dec 4 at 11:59 PM on D2L.** Three submissions: the final report (one PDF), the code and manual (this repo), and a peer evaluation form from each of us individually.
+
+**Where we are:** the repo is a scaffold. The client has placeholder pages, the server only has `/api/health`, and `db/schema.sql` is an early draft that does not match the relational model we submitted. Everything below still has to be built.
+
+### Who owns what
+
+| Owner | Area | Server routes | Client pages |
+| --- | --- | --- | --- |
+| Divakar | Database, accounts, client side | `auth.js`, `bookings.js`, `payments.js` | Login, Register, Client dashboard |
+| Zaine | Admin dishes and menus | `dishes.js`, `menus.js` | Admin dishes, Admin menu builder |
+| Hussain | Admin events and staff side | `events.js`, `staff.js` | Admin bookings and events, Staff views |
+| Kearmouy | Public menu and final report | `publicMenu.js` | `/menu/:eventId` |
+
+#### Divakar: database, accounts, client side
+
+- [ ] Replace `db/schema.sql` with the final schema that matches our relational model (admin, staff, client, booking, payment, menu, allergen and the junction tables)
+- [ ] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
+- [ ] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
+- [ ] Login and register (API and pages), with each role only able to reach its own pages
+- [ ] Client: submit a booking request, see booking status and events, make a payment, see payment history
+- [ ] Report: implementation section (DBMS used, SQL statements, decisions made going from the EERD to the relational model)
+
+#### Zaine: admin dishes and menus
+
+- [ ] Create, edit and delete dish profiles (name, description, photo)
+- [ ] Add ingredients, allergens and dietary categories to a dish
+- [ ] Menu builder: create the menu for an event, add and remove dishes, filter the dish list by dietary category
+- [ ] Generate the QR code for an event menu
+- [ ] Report: screenshots and description of the admin dish and menu pages
+- [ ] Final pass on this README so it works as the user manual (setup steps, test logins, what each role can do)
+
+#### Hussain: admin events and staff side
+
+- [ ] Admin: review client bookings, approve or reject them, update booking and event statuses
+- [ ] Admin: create and edit events, assign staff, view clients and payments, view upcoming and completed events
+- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens, incoming food requests
+- [ ] Report: screenshots and description of these pages, plus the section describing the different users of the system
+
+#### Kearmouy: public menu and final report
+
+- [ ] `/menu/:eventId`, the page the QR code opens, with no login needed: dishes with photos, descriptions, ingredients, allergens and dietary tags
+- [ ] Filter the menu by dietary category and submit a food request to event staff
+- [ ] Revised EERD and relational model diagrams, with the changes since our presentation clearly marked
+- [ ] Write the abstract (300 words max), introduction, brief system description and references
+- [ ] Collect everyone's sections and screenshots, assemble the report and export the PDF
+
+#### Everyone
+
+- [ ] Fill out and submit your own peer evaluation form on D2L
+- [ ] Check your pages at phone width. The interface has to be mobile friendly and mostly click and select, not typing
+- [ ] Read the full report once before it is submitted
+
+### Final report sections
+
+| Rubric item | Points | Owner |
+| --- | --- | --- |
+| Abstract within 300 words | 10 | Kearmouy |
+| Introduction | 10 | Kearmouy |
+| Brief description of the system | 10 | Kearmouy |
+| Different users of the system | 10 | Hussain |
+| Revised EER diagram | 10 | Kearmouy |
+| Revised relational model diagram | 10 | Kearmouy |
+| Revised SQL statements | 10 | Divakar |
+| Visual interface with screenshots of the whole system | 30 | Each of us for our own pages |
+
+### Timeline
+
+| When | What |
+| --- | --- |
+| Thu Dec 3, 9 PM | Divakar pushes the final schema, seed data and login so everyone builds on the same tables |
+| Fri Dec 4, 2 PM | Every page works against the seed data |
+| Fri Dec 4, 5 PM | Feature freeze. Screenshots taken and report sections sent to Kearmouy |
+| Fri Dec 4, 8 PM | Report draft done, everyone reads it |
+| Fri Dec 4, 10 PM | Divakar submits the report PDF and the repo link on D2L |
+| Fri Dec 4, 11:59 PM | Peer evaluations submitted individually |
+
+### Working together
+
+- Work on your own branch and open a pull request into `master`. Do not push straight to `master`.
+- Stay in your own route and page files (see the table above) so we do not get merge conflicts.
+- If you need a table or column changed, tell Divakar. Do not edit `db/schema.sql` yourself.
+- Never commit `.env`.
+
 ## Roles
 
 - **Admin**: create and edit dishes, events and menus; assign staff.
