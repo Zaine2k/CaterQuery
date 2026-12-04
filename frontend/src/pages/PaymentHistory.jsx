@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { formatDate } from '../lib/format';
-import { EmptyState, ErrorText, Loading, PageHeader } from '../components';
+import { Receipt } from 'lucide-react';
+import { formatDate, formatMoney } from '../lib/format';
+import { ButtonLink, EmptyState, ErrorText, Loading, PageHeader } from '../components';
 
-const money = (n) => Number(n).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+const money = formatMoney;
 const STATUS = { COMPLETED: 'Paid', PENDING: 'Pending', FAILED: 'Failed', REFUNDED: 'Refunded' };
 
 // Every payment the signed-in client has made, across all of their events.
@@ -24,7 +25,13 @@ export default function PaymentHistory() {
       <PageHeader title="My payments" />
       <ErrorText>{error}</ErrorText>
       {payments.length === 0 && !error ? (
-        <EmptyState>No payments yet. Open an approved event to make one.</EmptyState>
+        <EmptyState
+          icon={Receipt}
+          title="No payments yet"
+          action={<ButtonLink to="/events">View my events</ButtonLink>}
+        >
+          Open an approved event to make one.
+        </EmptyState>
       ) : (
         <>
           <ul className="event-list">

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { today } from '../lib/format';
-import { Button, ButtonLink, Card, Chip, EmptyState, ErrorText, EventRow, Loading, PageHeader, TextButton } from '../components';
+import { CalendarDays, Check, Inbox, Plus, Receipt, Wallet, X } from 'lucide-react';
+import { formatDate, formatMoney, today } from '../lib/format';
+import {
+  Button, ButtonLink, Card, Chip, EmptyState, ErrorText, EventRow, Loading, PageHeader, StatGrid, StatTile, TextButton,
+} from '../components';
 
 export default function EventList() {
   const { user } = useAuth();
@@ -53,19 +56,45 @@ export default function EventList() {
     .filter((e) => user.role === 'client' || e.status !== 'REQUESTED')
     .sort((a, b) => b.date.localeCompare(a.date));
 
+  // Admin summary. Counts use every event, not the filtered list.
+  const upcomingConfirmed = events.filter((e) => e.status === 'CONFIRMED' && e.date >= now).sort(byDate);
+  const pendingCount = events.filter((e) => e.status === 'REQUESTED').length;
+  const collected = events.reduce((sum, e) => sum + Number(e.paid ?? 0), 0);
+  const owed = events.filter((e) => e.status === 'CONFIRMED').reduce((sum, e) => sum + Number(e.balance ?? 0), 0);
+
   const group = (items, old) => (
     <ul className={`event-list ${old ? 'past' : ''}`}>
-      {items.map((e) => <li key={e.id}><EventRow event={e} /></li>)}
+      {items.map((e) => <li key={e.id}><EventRow event={e} showBalance={isAdmin || user.role === 'client'} /></li>)}
     </ul>
   );
 
   return (
     <>
       <PageHeader title={user.role === 'client' ? 'My events' : 'Events'}>
-        {isAdmin && <ButtonLink variant="primary" to="/events/new">New event</ButtonLink>}
-        {user.role === 'client' && <ButtonLink variant="primary" to="/bookings/new">Request an event</ButtonLink>}
+        {isAdmin && <ButtonLink variant="primary" to="/events/new"><Plus size={16} aria-hidden="true" />New event</ButtonLink>}
+        {user.role === 'client' && <ButtonLink variant="primary" to="/bookings/new"><Plus size={16} aria-hidden="true" />Request an event</ButtonLink>}
       </PageHeader>
       <ErrorText>{error}</ErrorText>
+
+      {isAdmin && (
+        <StatGrid>
+          <StatTile
+            icon={CalendarDays}
+            label="Upcoming events"
+            value={upcomingConfirmed.length}
+            hint={upcomingConfirmed.length ? `Next: ${formatDate(upcomingConfirmed[0].date)}` : 'Nothing scheduled'}
+          />
+          <StatTile
+            icon={Inbox}
+            label="Pending requests"
+            value={pendingCount}
+            hint={pendingCount ? 'Waiting for your answer' : 'All answered'}
+            tone={pendingCount > 0 ? 'warn' : undefined}
+          />
+          <StatTile icon={Wallet} label="Collected" value={formatMoney(collected)} hint="Paid across all events" />
+          <StatTile icon={Receipt} label="Balance owed" value={formatMoney(owed)} hint="On confirmed events" />
+        </StatGrid>
+      )}
 
       {user.role === 'staff' && (
         <div className="chip-row">
@@ -79,10 +108,14 @@ export default function EventList() {
           <ul className="event-list">
             {requests.sort(byDate).map((e) => (
               <li key={e.id}>
-                <EventRow event={e} />
+                <EventRow event={e} showBalance />
                 <div className="actions">
-                  <Button variant="primary" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'approve')}>Approve</Button>
-                  <Button variant="danger" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'reject')}>Reject</Button>
+                  <Button variant="primary" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'approve')}>
+                    <Check size={16} aria-hidden="true" />Approve
+                  </Button>
+                  <Button variant="danger" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'reject')}>
+                    <X size={16} aria-hidden="true" />Reject
+                  </Button>
                 </div>
               </li>
             ))}
@@ -91,7 +124,17 @@ export default function EventList() {
       )}
 
       {upcoming.length ? group(upcoming) : (
-        <EmptyState>{user.role === 'client' ? 'No upcoming events yet. Use "Request an event" to book one.' : 'No upcoming events.'}</EmptyState>
+        <EmptyState
+          icon={CalendarDays}
+          title="No upcoming events"
+          action={
+            isAdmin ? <ButtonLink variant="primary" to="/events/new"><Plus size={16} aria-hidden="true" />New event</ButtonLink>
+            : user.role === 'client' ? <ButtonLink variant="primary" to="/bookings/new"><Plus size={16} aria-hidden="true" />Request an event</ButtonLink>
+            : undefined
+          }
+        >
+          {user.role === 'client' && 'Use "Request an event" to book one.'}
+        </EmptyState>
       )}
 
       {rest.length > 0 && (

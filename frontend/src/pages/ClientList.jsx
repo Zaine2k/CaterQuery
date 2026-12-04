@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { formatDate } from '../lib/format';
-import { Card, EmptyState, ErrorText, Loading, PageHeader } from '../components';
+import { CalendarX, Users } from 'lucide-react';
+import { formatDate, formatMoney } from '../lib/format';
+import { Avatar, Card, EmptyState, ErrorText, Loading, PageHeader } from '../components';
 
-const money = (n) => Number(n ?? 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+const money = formatMoney;
 
 function ClientCard({ client }) {
   const [open, setOpen] = useState(false);
@@ -26,17 +27,23 @@ function ClientCard({ client }) {
   return (
     <Card className="stack">
       <button type="button" className="event-row" onClick={toggle} aria-expanded={open} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
-        <div>
-          <strong>{client.name}</strong>
-          <div className="muted">{client.email}{client.phone && ` · ${client.phone}`}</div>
-          <div className="muted">{client.eventCount} events · {money(client.totalPaid)} paid</div>
+        <div className="person">
+          <Avatar name={client.name} size={40} />
+          <div>
+            <strong>{client.name}</strong>
+            <div className="muted">{client.email}{client.phone && ` · ${client.phone}`}</div>
+            <div className="muted">
+              {client.eventCount} events · {money(client.totalPaid)} paid
+              {Number(client.balance) > 0 && <span className="balance-due"> · {money(client.balance)} due</span>}
+            </div>
+          </div>
         </div>
       </button>
       {open && (
         <>
           <ErrorText>{error}</ErrorText>
           {!events && !error && <Loading />}
-          {events && events.length === 0 && <EmptyState>No events.</EmptyState>}
+          {events && events.length === 0 && <EmptyState icon={CalendarX} title="No events yet" />}
           {events && events.length > 0 && (
             <ul className="event-list">
               {events.map((e) => (
@@ -45,7 +52,10 @@ function ClientCard({ client }) {
                     <div className="date-block">{formatDate(e.date)}</div>
                     <div>
                       <strong>{e.name}</strong>
-                      <div className="muted">{e.venue} · {e.status}</div>
+                      <div className="muted">
+                        {e.venue} · {e.status}
+                        {e.status === 'CONFIRMED' && Number(e.balance) > 0 && <span className="balance-due"> · {money(e.balance)} due</span>}
+                      </div>
                     </div>
                   </Link>
                 </li>
@@ -71,7 +81,9 @@ export default function ClientList() {
     <>
       <PageHeader title="Clients" />
       <ErrorText>{error}</ErrorText>
-      {clients.length === 0 && !error && <EmptyState>No clients yet.</EmptyState>}
+      {clients.length === 0 && !error && (
+        <EmptyState icon={Users} title="No clients yet">Clients appear here once they register and request an event.</EmptyState>
+      )}
       <div className="stack">
         {clients.map((c) => <ClientCard key={c.id} client={c} />)}
       </div>

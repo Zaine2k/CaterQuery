@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import {
-  Button, ButtonLink, Card, Chip, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, TagBadges,
+  Button, ButtonLink, Card, Chip, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, SpiceMeter, TagBadges,
 } from '../components';
 
-const EMPTY = { name: '', description: '', photoUrl: '', course: 'MAIN', ingredientIds: [], tagIds: [] };
+const EMPTY = { name: '', description: '', photoUrl: '', course: 'MAIN', pricePerGuest: '', spiceLevel: 0, ingredientIds: [], tagIds: [] };
 
 // Where the dish sits in a meal. The menu page groups dishes under these headings.
+const SPICE = [[0, 'None'], [1, 'Mild'], [2, 'Medium'], [3, 'Hot']];
 const COURSES = [['APPETIZER', 'Appetizer'], ['MAIN', 'Main'], ['SIDE', 'Side'], ['DESSERT', 'Dessert'], ['DRINK', 'Drink']];
 
 export default function DishForm() {
@@ -60,7 +61,8 @@ export default function DishForm() {
     setError('');
     setSaving(true);
     try {
-      await api.saveDish(form);
+      const price = form.pricePerGuest === '' || form.pricePerGuest == null ? null : Number(form.pricePerGuest);
+      await api.saveDish({ ...form, pricePerGuest: price, spiceLevel: Number(form.spiceLevel) || 0 });
       navigate('/dishes');
     } catch (err) {
       setError(err.message);
@@ -97,6 +99,19 @@ export default function DishForm() {
           {COURSES.map(([value, label]) => (
             <Chip key={value} on={(form.course ?? 'MAIN') === value} onClick={() => setForm({ ...form, course: value })}>{label}</Chip>
           ))}
+        </div>
+        <Field label="Price per guest (CAD)">
+          <input
+            type="number" inputMode="decimal" step="0.01" min="0" placeholder="Price on request"
+            value={form.pricePerGuest ?? ''} onChange={set('pricePerGuest')}
+          />
+        </Field>
+        <div className="chip-row span-2">
+          <span className="label">Spice level</span>
+          {SPICE.map(([value, label]) => (
+            <Chip key={value} on={Number(form.spiceLevel ?? 0) === value} onClick={() => setForm({ ...form, spiceLevel: value })}>{label}</Chip>
+          ))}
+          <SpiceMeter level={Number(form.spiceLevel ?? 0)} />
         </div>
       </Card>
 
