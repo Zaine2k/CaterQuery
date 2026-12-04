@@ -24,7 +24,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 - [x] Replace `db/schema.sql` with the final schema that matches our relational model (admin, staff, client, booking, payment, menu, allergen and the junction tables)
 - [x] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
 - [x] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
-- [ ] Login and register (API and pages), with each role only able to reach its own pages
+- [x] Login and register (API and pages), with each role only able to reach its own pages
 - [ ] Client: submit a booking request, see booking status and events, make a payment, see payment history
 - [ ] Report: implementation section (DBMS used, SQL statements, decisions made going from the EERD to the relational model)
 
@@ -148,7 +148,7 @@ npm install
 
 # 2. Create the database and configure the backend
 createdb caterquery
-cp backend/.env.example backend/.env   # then edit DATABASE_URL if needed
+cp backend/.env.example backend/.env   # then edit DATABASE_URL if needed, and set AUTH_SECRET
 
 # 3. Create the tables, stored procedures and demo data
 npm run db:reset
@@ -158,6 +158,29 @@ npm run dev
 ```
 
 The client runs at http://localhost:5173 and the API at http://localhost:5000. Visit http://localhost:5000/api/health to check that the API can reach the database.
+
+## Signing in
+
+Sign in at http://localhost:5173/login with one of the test accounts (every password is `password`), or create a client account at `/register`. Staff and admin accounts are not self-service.
+
+| Email | Role |
+| --- | --- |
+| `admin@caterquery.test` | Admin |
+| `sam@caterquery.test` | Staff |
+| `client@caterquery.test` | Client |
+
+Passwords are stored as bcrypt hashes and checked inside Postgres by the `authenticate_user` stored function. Signing in sets an HttpOnly session cookie signed with `AUTH_SECRET` from `backend/.env`. If `AUTH_SECRET` is empty the server still runs, but everyone is signed out each time it restarts.
+
+The API checks the role on every request, not just the pages:
+
+| Role | Can do |
+| --- | --- |
+| Admin | Everything |
+| Staff | Read events, menus, dishes, the staff list and food requests. No changes, no payments, no client list |
+| Client | Read their own events and payments, and the dishes on them. Nothing belonging to another client |
+| Not signed in | Log in, sign up, and open a QR menu link |
+
+For a new backend route: `req.user` is `{ id, role, roleId, name, email }`, where `roleId` is the `admin_id`, `staff_id` or `client_id`. Routes are limited by role where they are mounted in `backend/src/index.js`, using `requireRole` and `adminWrites` from `backend/src/auth.js`.
 
 ## Shared database (Neon)
 
