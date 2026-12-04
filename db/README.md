@@ -1,0 +1,109 @@
+# Database
+
+PostgreSQL 14 or newer. Three files, loaded in this order:
+
+| File | What it holds |
+| --- | --- |
+| `schema.sql` | The 20 tables. Running it drops and rebuilds everything. |
+| `procedures.sql` | Views, stored procedures, functions and triggers. |
+| `seed.sql` | Demo data. Empties the tables first, so it can be run again any time. |
+
+```bash
+npm run db:reset    # schema + procedures + seed (use this the first time)
+npm run db:schema   # schema + procedures, no data
+npm run db:seed     # reload the demo data only
+```
+
+## Test logins
+
+Every password is `password`.
+
+| Email | Role |
+| --- | --- |
+| `admin@caterquery.test` | Admin |
+| `sam@caterquery.test` | Staff |
+| `jordan@caterquery.test` | Staff |
+| `client@caterquery.test` | Client (Morgan Patel) |
+| `casey@caterquery.test` | Client (Casey Nguyen) |
+
+The seed has four events: two upcoming, one completed, and one booking request still pending so the admin has something to approve. Demo menu link: `/menu/7d1c2f0a-0000-4000-8000-000000000001`.
+
+## Stored procedures
+
+Functions return a value, so call them with `SELECT`. Procedures do not, so call them with `CALL`.
+
+| Name | Call | What it does |
+| --- | --- | --- |
+| `authenticate_user(email, password)` | `SELECT *` | Returns the user with `role` and `role_id`, or no rows if the login is wrong |
+| `register_client(fname, lname, email, phone, password)` | `SELECT` | Creates the user and client rows, returns `user_id` |
+| `search_dishes(diet_ids, free_from_ids, search, event_id)` | `SELECT *` | Dishes that have every diet, none of the allergens, and match the search text. Every argument is optional |
+| `get_dish_allergens(dish_id)` | `SELECT *` | A dish's allergens, worked out from its ingredients |
+| `request_booking(client_id, name, date, start, end, guests, venue, description)` | `SELECT` | Client asks for an event. Creates the event and a pending booking, returns `booking_id` |
+| `approve_booking(booking_id, admin_id)` | `CALL` | Booking becomes approved, event confirmed, and the event gets its menu and QR token |
+| `reject_booking(booking_id, admin_id)` | `CALL` | Booking becomes rejected, event cancelled |
+| `create_event_for_client(admin_id, client_id, name, date, guests, venue, start, end)` | `SELECT` | Admin creates an event directly. Returns `event_id` |
+| `assign_staff_to_event(staff_id, event_id)` | `CALL` | Assigns staff, and refuses if they are already working another event at that time |
+| `set_menu_dishes(event_id, dish_ids)` | `CALL` | Replaces the event's menu with exactly these dishes |
+| `get_public_menu(qr_token)` | `SELECT *` | The dishes behind a QR code |
+| `submit_food_request(qr_token, dish_id, quantity, note, client_id)` | `SELECT` | Guest or client asks staff for a dish. Returns `request_id` |
+| `record_credit_card_payment(booking_id, amount, card_number, expiration_date, cvv, holder)` | `SELECT` | Writes the payment and its credit card row together |
+| `record_apple_pay_payment(booking_id, amount, device_account_number, last_four)` | `SELECT` | Writes the payment and its Apple Pay row together |
+| `complete_past_events()` | `CALL` | Marks confirmed events whose date has passed as completed |
+
+When a rule is broken they raise an error with a message that can be shown to the user as is, for example `This staff member is already working "Patel Wedding Reception" at that time`.
+
+From the backend:
+
+```js
+import { query } from '../db.js';
+
+// Login
+const { rows } = await query('SELECT * FROM authenticate_user($1, $2)', [email, password]);
+if (rows.length === 0) return res.status(401).json({ error: 'Invalid email or password' });
+
+// Menu builder filter: Halal dishes with no dairy
+await query('SELECT * FROM search_dishes($1, $2)', [[1], [2]]);
+
+// Save an event's menu
+await query('CALL set_menu_dishes($1, $2)', [eventId, dishIds]);
+```
+
+Two views are there to save joins: `user_account` (each user with their role) and `dish_allergen` (each dish with its allergens).
+
+## Matching the frontend's mock data
+
+The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the same users, dishes and events, so pages look the same once they are switched to the real API. Field names line up like this:
+
+| Frontend field | Database |
+| --- | --- |
+| `user.name` | `app_user.fname` and `lname` |
+| `user.role` | `user_account.role` |
+| `dish.name`, `photoUrl` | `dish.dish_name`, `photo` |
+| `dish.ingredientIds` | `dish_contains_ingredient` |
+| `dish.tagIds` with kind `diet` | `dish_has_dietary_category` |
+| `dish.tagIds` with kind `allergen` | `dish_allergen` view (read only) |
+| `event.name`, `date`, `guestCount` | `event.event_name`, `event_date`, `expected_guest_count` |
+| `event.clientId` | `booking.client_id` (join on `event_id`) |
+| `event.staffIds` | `staff_assigned_to_event` |
+| `event.dishIds` | `menu_includes_dish` |
+| `event.qrToken` | `menu.qr_token` |
+
+Three things to know when wiring it up:
+
+- **Allergens are not set on a dish.** They come from the dish's ingredients through `ingredient_can_be_allergen`. The allergen chips on the dish form should show what the ingredients give, not be toggled by hand.
+- **Diet and allergen ids overlap.** They are separate tables, so both start at 1. Keep them as two lists in the API rather than one `tagIds` list.
+- **`clientId` and `staffIds` are `client_id` and `staff_id`,** not `user_id`. `authenticate_user` returns both: `role_id` is the one to use in these columns.
+
+## Changes from the relational model we submitted
+
+Building the app showed a few places where the model had to change. These need to be marked on the revised EERD and relational model in the final report.
+
+1. **User** has a `password_hash` column, needed for login.
+2. **Staff** no longer holds `EventID`. Staff to event is many to many (`staff_assigned_to_event`), because a staff member works more than one event.
+3. **Event** has a `venue` column, and `start_time` and `end_time` are optional.
+4. **Client** no longer holds `PaymentID`. A client makes many payments, so **Payment** holds `client_id`. Payment also has `booking_id` and `amount`.
+5. **Apple Pay** and **Credit Card** are keyed by `payment_id`. With the card number as the key, a card could only ever be used once.
+6. **Dish** no longer holds `EventID` and `MenuID`. A dish tied to one menu could not be reused. `menu_includes_dish` is keyed by (`menu_id`, `event_id`, `dish_id`) and `dish_contains_ingredient` by (`dish_id`, `ingredient_id`).
+7. **Dietary Category** no longer holds `EventID` and `MenuID`. Categories are attached to dishes (`dish_has_dietary_category`).
+8. **Menu** has a `qr_token` column, which the QR code points to.
+9. **Food Request** is a new table for requests sent from an event menu.
