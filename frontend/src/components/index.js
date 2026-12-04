@@ -29,5 +29,5 @@ export { default as TagBadges } from './dishes/TagBadges';
 export { default as TagFilter } from './dishes/TagFilter';
 
 // Events
-export { default as EventRow } from './events/EventRow';
+export { default as EventRow, StatusBadge } from './events/EventRow';
 export { default as QrCard } from './events/QrCard';

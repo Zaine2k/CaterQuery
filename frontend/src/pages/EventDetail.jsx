@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
 import { byId, formatDate } from '../lib/format';
-import { Button, ButtonLink, Card, EmptyState, ErrorText, FactList, Loading, MenuView, PageHeader, QrCard } from '../components';
+import { Button, ButtonLink, Card, EmptyState, ErrorText, FactList, Loading, MenuView, PageHeader, QrCard, StatusBadge } from '../components';
 
 const money = (n) => Number(n).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '');
@@ -97,7 +97,7 @@ export default function EventDetail() {
         <FactList
           className="card"
           items={[
-            ['Status', <span key="s" className="badge diet">{event.status}</span>],
+            ['Status', <StatusBadge key="s" status={event.status} />],
             ['Date', formatDate(event.date)],
             time && ['Time', time],
             ['Venue', event.venue],
