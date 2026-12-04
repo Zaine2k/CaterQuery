@@ -79,15 +79,15 @@ JOIN allergen   a ON a.allergen_name   = v.allergen_name;
 -- Dish profiles
 -- ------------------------------------------------------------
 
-INSERT INTO dish (dish_name, course, description) VALUES
-    ('Chicken Biryani',      'MAIN',      'Spiced basmati rice layered with marinated chicken.'),
-    ('Hummus Platter',       'APPETIZER', 'Chickpea hummus with olive oil, served with crudités.'),
-    ('Garlic Butter Shrimp', 'APPETIZER', 'Pan-seared shrimp in lemon garlic butter.'),
-    ('Almond Cake',          'DESSERT',   'Light sponge with toasted almonds.'),
-    ('Teriyaki Tofu Bowl',   'MAIN',      'Glazed tofu over rice with greens.'),
-    ('Garden Salad',         'APPETIZER', 'Mixed greens with lemon olive oil dressing.'),
-    ('Beef Stew',            'MAIN',      'Slow-braised beef with potatoes.'),
-    ('Mashed Potatoes',      'SIDE',      'Creamy whipped potatoes.');
+INSERT INTO dish (dish_name, course, description, price_per_guest, spice_level) VALUES
+    ('Chicken Biryani',      'MAIN',      'Spiced basmati rice layered with marinated chicken.', 16.50, 2),
+    ('Hummus Platter',       'APPETIZER', 'Chickpea hummus with olive oil, served with crudités.', 7.50, 0),
+    ('Garlic Butter Shrimp', 'APPETIZER', 'Pan-seared shrimp in lemon garlic butter.', 18.00, 1),
+    ('Almond Cake',          'DESSERT',   'Light sponge with toasted almonds.', 6.50, 0),
+    ('Teriyaki Tofu Bowl',   'MAIN',      'Glazed tofu over rice with greens.', 13.00, 1),
+    ('Garden Salad',         'APPETIZER', 'Mixed greens with lemon olive oil dressing.', 6.00, 0),
+    ('Beef Stew',            'MAIN',      'Slow-braised beef with potatoes.', 15.00, 1),
+    ('Mashed Potatoes',      'SIDE',      'Creamy whipped potatoes.', 5.00, 0);
 
 INSERT INTO dish_contains_ingredient (dish_id, ingredient_id)
 SELECT d.dish_id, i.ingredient_id

@@ -15,7 +15,8 @@
     "db:schema": "npm run db:schema -w backend",
     "db:seed": "npm run db:seed -w backend",
     "db:reset": "npm run db:reset -w backend",
-    "db:migrate": "npm run db:migrate -w backend"
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:migrate:price": "npm run db:migrate:price -w backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

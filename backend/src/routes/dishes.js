@@ -35,6 +35,10 @@ const DISH_COLUMNS = `
   -- Read through to_jsonb so this still works on a database that has not run
   -- db/migrations/001_dish_course.sql yet (course is then null).
   to_jsonb(d)->>'course' AS course,
+  -- Same for price_per_guest / spice_level (db/migrations/002_dish_price_spice.sql).
+  -- pricePerGuest is null when the price is on request. Never send it on public routes.
+  (to_jsonb(d)->>'price_per_guest')::float8 AS "pricePerGuest",
+  COALESCE((to_jsonb(d)->>'spice_level')::int, 0) AS "spiceLevel",
   ARRAY(SELECT ingredient_id FROM dish_contains_ingredient WHERE dish_id = d.dish_id ORDER BY ingredient_id) AS "ingredientIds",
   ARRAY(SELECT tag_id FROM dish_tag_list WHERE dish_id = d.dish_id ORDER BY tag_id) AS "tagIds"`;
 
@@ -73,6 +77,18 @@ async function hasCourseColumn() {
   return courseColumn;
 }
 
+// Whether dish.price_per_guest and spice_level exist yet (db/migrations/002_dish_price_spice.sql).
+let priceColumns = false;
+async function hasPriceColumns() {
+  if (!priceColumns) {
+    const { rowCount } = await query(
+      "SELECT 1 FROM information_schema.columns WHERE table_name = 'dish' AND column_name = 'spice_level'",
+    );
+    priceColumns = rowCount > 0;
+  }
+  return priceColumns;
+}
+
 // Validates a dish body. Returns { dish } or { error }.
 function parseDish(body = {}) {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -87,8 +103,33 @@ function parseDish(body = {}) {
   const course = typeof body.course === 'string' && body.course.trim() ? body.course.trim().toUpperCase() : null;
   if (course && !COURSES.includes(course)) return { error: `course must be one of ${COURSES.join(', ')}.` };
 
+  // pricePerGuest: optional. null / '' means price on request; otherwise 0 or more, at most 2 decimals.
+  // undefined means "not sent": a PUT then leaves the saved price alone.
+  let pricePerGuest;
+  if (body.pricePerGuest !== undefined) {
+    const raw = body.pricePerGuest;
+    if (raw === null || (typeof raw === 'string' && raw.trim() === '')) {
+      pricePerGuest = null;
+    } else {
+      const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
+      const cents = n * 100;
+      if (!Number.isFinite(n) || n < 0 || n >= 100000 || Math.abs(cents - Math.round(cents)) > 1e-6) {
+        return { error: 'Price per guest must be a number from 0 to 99999.99 with at most 2 decimals, or empty.' };
+      }
+      pricePerGuest = Math.round(cents) / 100;
+    }
+  }
+
+  // spiceLevel: optional, a whole number 0 (not spicy) to 3 (hot). Not sent = unchanged on PUT, 0 on POST.
+  let spiceLevel;
+  if (body.spiceLevel !== undefined && body.spiceLevel !== null && body.spiceLevel !== '') {
+    const n = typeof body.spiceLevel === 'number' || typeof body.spiceLevel === 'string' ? Number(body.spiceLevel) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n > 3) return { error: 'Spice level must be a whole number from 0 to 3.' };
+    spiceLevel = n;
+  }
+
   const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-  return { dish: { name, description: text(body.description), photoUrl: text(body.photoUrl), course, ingredientIds, tagIds } };
+  return { dish: { name, description: text(body.description), photoUrl: text(body.photoUrl), course, pricePerGuest, spiceLevel, ingredientIds, tagIds } };
 }
 
 // Only dietary categories are stored against the dish. Allergen tags are not saved:
@@ -130,6 +171,14 @@ async function saveDish(res, id, body) {
       }
       if (dish.course && (await hasCourseColumn())) {
         await client.query('UPDATE dish SET course = $2 WHERE dish_id = $1', [dishId, dish.course]);
+      }
+      if ((dish.pricePerGuest !== undefined || dish.spiceLevel !== undefined) && (await hasPriceColumns())) {
+        if (dish.pricePerGuest !== undefined) {
+          await client.query('UPDATE dish SET price_per_guest = $2 WHERE dish_id = $1', [dishId, dish.pricePerGuest]);
+        }
+        if (dish.spiceLevel !== undefined) {
+          await client.query('UPDATE dish SET spice_level = $2 WHERE dish_id = $1', [dishId, dish.spiceLevel]);
+        }
       }
       await replaceLinks(client, dishId, dish);
       return getDish(client, dishId);

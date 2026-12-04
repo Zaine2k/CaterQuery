@@ -17,6 +17,8 @@ npm run db:migrate  # add newer columns to a database that already exists, keepi
 
 `db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table.
 
+Migrations so far: `001_dish_course.sql` (dish.course) and `002_dish_price_spice.sql` (dish.price_per_guest, dish.spice_level). Warning: the shared Neon database does not get new columns by itself. Whoever owns it must run `npm run db:migrate:price` there (002 only; safe to re-run, it adds the columns only if they are missing). Until they do, the API still works (prices read as none, estimates as 0, spice as 0) but price and spice are not saved.
+
 ## Test logins
 
 Every password is `password`.
@@ -83,6 +85,8 @@ The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the 
 | `user.role` | `user_account.role` |
 | `dish.name`, `photoUrl` | `dish.dish_name`, `photo` (the image URL) |
 | `dish.course` | `dish.course`: `APPETIZER`, `MAIN`, `SIDE`, `DESSERT` or `DRINK`, default `MAIN` |
+| `dish.pricePerGuest`, `spiceLevel` | `dish.price_per_guest` (CAD, NULL = price on request), `dish.spice_level` (0 not spicy to 3 hot, default 0). The price is shown to admins and the event's client only, never staff; the public QR menu returns `spiceLevel` but never the price |
+| `event.estimate`, `paid`, `balance`, `unpricedCount` | Computed in the API: estimate is the sum of the menu's priced dishes times `expected_guest_count`; paid is the sum of COMPLETED payments; balance is estimate minus paid (never below 0); unpricedCount is menu dishes with no price |
 | `dish.ingredientIds` | `dish_contains_ingredient` |
 | `tags` | `tag_list` view (dietary categories, plus allergens with ids offset by 1000) |
 | `dish.tagIds` | `dish_tag_list` view. Diet tags are stored in `dish_has_dietary_category`, allergen tags are derived |

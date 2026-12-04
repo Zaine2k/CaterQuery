@@ -44,12 +44,31 @@ const EVENT_SELECT = `
                 WHERE sae.event_id = e.event_id ORDER BY sae.staff_id) AS "staffIds",
          ARRAY(SELECT mid.dish_id FROM menu_includes_dish mid
                 WHERE mid.event_id = e.event_id ORDER BY mid.dish_id) AS "dishIds",
-         m.qr_token::text AS "qrToken"
+         m.qr_token::text AS "qrToken",
+         -- Money: price_per_guest is read through to_jsonb so this still works before
+         -- db/migrations/002_dish_price_spice.sql has run (estimate is then 0).
+         est.estimate,
+         COALESCE(pd.paid, 0)::float8 AS paid,
+         GREATEST(est.estimate - COALESCE(pd.paid, 0), 0)::float8 AS balance,
+         est."unpricedCount"
     FROM event e
     LEFT JOIN booking b ON b.event_id = e.event_id
     LEFT JOIN client c ON c.client_id = b.client_id
     LEFT JOIN app_user u ON u.user_id = c.user_id
-    LEFT JOIN menu m ON m.event_id = e.event_id`;
+    LEFT JOIN menu m ON m.event_id = e.event_id
+    CROSS JOIN LATERAL (
+      -- estimate = sum of priced menu dishes x guests; unpricedCount = menu dishes still "on request"
+      SELECT ROUND(COALESCE(SUM((to_jsonb(d)->>'price_per_guest')::numeric), 0) * e.expected_guest_count, 2)::float8 AS estimate,
+             COUNT(*) FILTER (WHERE to_jsonb(d)->>'price_per_guest' IS NULL)::int AS "unpricedCount"
+        FROM menu_includes_dish mid
+        JOIN dish d ON d.dish_id = mid.dish_id
+       WHERE mid.event_id = e.event_id
+    ) est
+    LEFT JOIN LATERAL (
+      SELECT SUM(p.amount) AS paid
+        FROM payment p
+       WHERE p.booking_id = b.booking_id AND p.payment_status = 'COMPLETED'
+    ) pd ON TRUE`;
 
 // filters: { statuses: string[] (upper case), staffId, clientId } - all optional.
 export async function listEvents(db, { statuses = [], staffId = null, clientId = null } = {}) {
