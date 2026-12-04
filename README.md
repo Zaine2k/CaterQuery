@@ -25,7 +25,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 - [x] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
 - [x] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
 - [x] Login and register (API and pages), with each role only able to reach its own pages
-- [ ] Client: submit a booking request, see booking status and events, make a payment, see payment history
+- [x] Client: submit a booking request, see booking status and events, make a payment, see payment history
 - [ ] Report: implementation section (DBMS used, SQL statements, decisions made going from the EERD to the relational model)
 
 #### Zaine: admin dishes and menus
@@ -177,10 +177,16 @@ The API checks the role on every request, not just the pages:
 | --- | --- |
 | Admin | Everything |
 | Staff | Read events, menus, dishes, the staff list and food requests. No changes, no payments, no client list |
-| Client | Read their own events and payments, and the dishes on them. Nothing belonging to another client |
+| Client | Request an event, cancel a request that is still pending, pay towards an approved booking, and read their own events and payments. Nothing belonging to another client |
 | Not signed in | Log in, sign up, and open a QR menu link |
 
 For a new backend route: `req.user` is `{ id, role, roleId, name, email }`, where `roleId` is the `admin_id`, `staff_id` or `client_id`. Routes are limited by role where they are mounted in `backend/src/index.js`, using `requireRole` and `adminWrites` from `backend/src/auth.js`.
+
+### Client bookings and payments
+
+A client uses **Request an event** on their events page. The request shows as Pending until an admin approves or rejects it under **Booking requests**. Once approved, the client can open the event and use **Make a payment**, and see everything they have paid under **Payments**.
+
+Payments are a demo: no money moves. Card payments are only accepted for published test card numbers such as `4242 4242 4242 4242` (any future expiry, any 3 digit code), so a real card is never stored. Apple Pay is simulated by asking for the last 4 digits of a card.
 
 ## Shared database (Neon)
 
