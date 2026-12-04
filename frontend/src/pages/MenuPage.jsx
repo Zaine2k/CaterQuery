@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicMenu } from '../api/publicMenu';
-import { filterDishes, formatDate } from '../lib/format';
-import { DishDetail, DishGrid, EmptyState, Loading, TagFilter } from '../components';
+import { filterDishes, formatDate, toggle } from '../lib/format';
+import { DishDetail, DishGrid, EmptyState, Loading } from '../components';
 import './MenuPage.css';
 
 // Courses, in the order they are shown.
@@ -29,7 +29,58 @@ function groupByCourse(dishes) {
   return groups.filter((g) => g.dishes.length);
 }
 
-// Filters on top, then one section per course. Tapping a dish opens its details.
+// One group of filters ("Diet" or "Free from"): a label, then a text button per tag.
+function FilterSet({ id, label, kind, options, value, onChange }) {
+  return (
+    <div className={`filter-set ${kind}`} role="group" aria-labelledby={id}>
+      <span id={id} className="filter-set-label">{label}</span>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          className="filter-item"
+          aria-pressed={value.includes(o.id)}
+          onClick={() => onChange(toggle(value, o.id))}
+        >
+          {o.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Diet and Free from filters. On phones a bar that slides sideways and sticks to the top of
+// the screen; on wider screens a column to the left of the dishes (see MenuPage.css).
+function MenuFilters({ tags, value, onChange }) {
+  const active = value.diet.length + value.free.length > 0;
+  return (
+    <aside className="menu-filters" aria-label="Filter dishes">
+      <FilterSet
+        id="filter-diet"
+        label="Diet"
+        kind="diet"
+        options={tags.filter((t) => t.kind === 'diet')}
+        value={value.diet}
+        onChange={(diet) => onChange({ ...value, diet })}
+      />
+      <FilterSet
+        id="filter-free"
+        label="Free from"
+        kind="free"
+        options={tags.filter((t) => t.kind === 'allergen')}
+        value={value.free}
+        onChange={(free) => onChange({ ...value, free })}
+      />
+      {active && (
+        <button type="button" className="filter-clear" onClick={() => onChange({ ...value, diet: [], free: [] })}>
+          Clear
+        </button>
+      )}
+    </aside>
+  );
+}
+
+// Filters, then one section per course. Tapping a dish opens its details.
 function CourseMenu({ dishes, tags, ingredients }) {
   const [filter, setFilter] = useState({ diet: [], free: [] });
   const [open, setOpen] = useState(null);
@@ -37,20 +88,22 @@ function CourseMenu({ dishes, tags, ingredients }) {
 
   const groups = groupByCourse(filterDishes(dishes, filter));
   return (
-    <>
-      <TagFilter tags={tags} value={filter} onChange={setFilter} />
-      {groups.length ? (
-        groups.map((g) => (
-          <section key={g.key} className="course" aria-labelledby={`course-${g.key}`}>
-            <h2 id={`course-${g.key}`}>{g.label}</h2>
-            <DishGrid dishes={g.dishes} tags={tags} onSelect={setOpen} />
-          </section>
-        ))
-      ) : (
-        <EmptyState>No dishes match these filters.</EmptyState>
-      )}
+    <div className="menu-body">
+      <MenuFilters tags={tags} value={filter} onChange={setFilter} />
+      <div className="menu-courses">
+        {groups.length ? (
+          groups.map((g) => (
+            <section key={g.key} className="course" aria-labelledby={`course-${g.key}`}>
+              <h2 id={`course-${g.key}`}>{g.label}</h2>
+              <DishGrid dishes={g.dishes} tags={tags} onSelect={setOpen} />
+            </section>
+          ))
+        ) : (
+          <EmptyState>No dishes match these filters.</EmptyState>
+        )}
+      </div>
       {open && <DishDetail dish={open} tags={tags} ingredients={ingredients} onClose={() => setOpen(null)} />}
-    </>
+    </div>
   );
 }
 
@@ -74,6 +127,10 @@ export default function MenuPage() {
 
   return (
     <div className="qr-menu">
+      {/* Wordmark only: the signed-in app's logo links to a sign-in page guests can't use */}
+      <header className="topbar">
+        <span className="brand">Cater<span>Query</span></span>
+      </header>
       <main className="menu-page">
         {failed ? (
           <p>Menu unavailable. Try again.</p>
