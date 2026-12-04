@@ -5,7 +5,10 @@ import { query } from '../db.js';
 // Default export is mounted at /api/staff, clientsRouter at /api/clients.
 const router = Router();
 
-router.get('/', async (_req, res) => {
+router.get('/', async (req, res) => {
+  // Clients do not see staff contact details. The event page still loads for them with an empty list.
+  if (req.user.role === 'client') return res.json([]);
+
   const { rows } = await query(
     `SELECT role_id AS id, user_id AS "userId",
             fname || ' ' || lname AS name,

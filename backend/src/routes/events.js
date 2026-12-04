@@ -70,6 +70,15 @@ export async function getEvent(db, id) {
   return rows[0] ?? null;
 }
 
+// The event as this user is allowed to see it: admins and staff see every event,
+// a client only their own. Returns null if it does not exist or is not theirs.
+async function visibleEvent(user, id) {
+  const event = await getEvent({ query }, id);
+  if (!event) return null;
+  if (user.role === 'client' && event.clientId !== user.roleId) return null;
+  return event;
+}
+
 // Validates an event body. Returns { event } or { error }.
 // staffIds / dishIds are null when omitted (PUT leaves them unchanged; POST treats them as empty).
 function parseEvent(body = {}) {
@@ -115,9 +124,11 @@ router.get('/', async (req, res) => {
     }
   }
   const staffId = req.query.staffId === undefined ? null : toId(req.query.staffId);
-  const clientId = req.query.clientId === undefined ? null : toId(req.query.clientId);
+  let clientId = req.query.clientId === undefined ? null : toId(req.query.clientId);
   if (req.query.staffId !== undefined && !staffId) return badRequest(res, 'staffId must be an id.');
   if (req.query.clientId !== undefined && !clientId) return badRequest(res, 'clientId must be an id.');
+  // A client's list is always limited to their own events, whatever the query says.
+  if (req.user.role === 'client') clientId = req.user.roleId;
 
   await query('CALL complete_past_events()');
   res.json(await listEvents({ query }, { statuses, staffId, clientId }));
@@ -125,18 +136,17 @@ router.get('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   const id = toId(req.params.id);
-  const event = id && (await getEvent({ query }, id));
+  const event = id && (await visibleEvent(req.user, id));
   if (!event) return notFound(res);
   res.json(event);
 });
 
-// POST /api/events { adminId, clientId, name, date, guestCount, venue, startTime, endTime, staffIds, dishIds }
+// POST /api/events { clientId, name, date, guestCount, venue, startTime, endTime, staffIds, dishIds }
 // An admin creates a confirmed event (with its approved booking and menu) for a client.
+// The admin is the signed-in user (index.js only lets admins reach this route).
 router.post('/', async (req, res) => {
-  // TODO(auth): take adminId from Divakar's auth middleware
-  const adminId = toId(req.body?.adminId);
+  const adminId = req.user.roleId;
   const clientId = toId(req.body?.clientId);
-  if (!adminId) return badRequest(res, 'adminId is required.');
   if (!clientId) return badRequest(res, 'clientId is required.');
   const { event, error } = parseEvent(req.body);
   if (error) return badRequest(res, error);
@@ -248,9 +258,7 @@ router.patch('/:id/status', async (req, res) => {
 async function decideBooking(req, res, procedure) {
   const id = toId(req.params.id);
   if (!id) return notFound(res);
-  // TODO(auth): take adminId from Divakar's auth middleware
-  const adminId = toId(req.body?.adminId);
-  if (!adminId) return badRequest(res, 'adminId is required.');
+  const adminId = req.user.roleId; // the signed-in admin
 
   try {
     const result = await transaction(async (client) => {
@@ -289,11 +297,12 @@ router.delete('/:id', async (req, res) => {
 });
 
 // GET /api/events/:id/payments - never includes full card numbers or cvv.
+// For admins, and for the client the event belongs to.
 router.get('/:id/payments', async (req, res) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res);
-  const exists = await query('SELECT 1 FROM event WHERE event_id = $1', [id]);
-  if (!exists.rowCount) return notFound(res);
+  if (req.user.role === 'staff') return res.status(403).json({ error: 'Your account cannot do that.' });
+  if (!(await visibleEvent(req.user, id))) return notFound(res);
 
   const { rows } = await query(
     `SELECT p.payment_id AS id,
@@ -314,11 +323,11 @@ router.get('/:id/payments', async (req, res) => {
 });
 
 // GET /api/events/:id/requests - food requests for the event, newest first.
+// For admins and staff, and for the client the event belongs to.
 router.get('/:id/requests', async (req, res) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res);
-  const exists = await query('SELECT 1 FROM event WHERE event_id = $1', [id]);
-  if (!exists.rowCount) return notFound(res);
+  if (!(await visibleEvent(req.user, id))) return notFound(res);
 
   const { rows } = await query(
     `SELECT fr.request_id AS id,
