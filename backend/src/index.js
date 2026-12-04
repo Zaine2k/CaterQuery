@@ -8,6 +8,8 @@ import publicMenuRouter from './routes/publicMenu.js';
 
 import eventsRouter from './routes/events.js';
 import staffRouter, { clientsRouter } from './routes/staff.js';
+import bookingsRouter from './routes/bookings.js';
+import paymentsRouter from './routes/payments.js';
 import { adminWrites, requireAuth, requireRole } from './auth.js';
 
 const app = express();
@@ -29,6 +31,8 @@ app.use('/api/menus', requireRole('admin', 'staff'), adminWrites, menusRouter);
 app.use('/api/events', adminWrites, eventsRouter); // clients only get their own events (see events.js)
 app.use('/api/staff', staffRouter);
 app.use('/api/clients', requireRole('admin'), clientsRouter);
+app.use('/api/bookings', requireRole('client'), bookingsRouter); // a client's own booking requests
+app.use('/api/payments', requireRole('client'), paymentsRouter); // a client's own payments
 app.use('/api', adminWrites, dishesRouter); // /api/dishes, /api/tags, /api/ingredients
 
 // Unhandled errors (Express 5 forwards rejected async handlers here) -> JSON 500.
