@@ -1,7 +1,9 @@
-// Mock API backed by localStorage. Replace these bodies with fetch('/api/...')
-// calls once the Express endpoints exist; the function signatures stay the same.
+// The app's data calls. Dishes, events, staff and clients come from the Express API
+// (dishes.js, events.js). What is left below still runs on localStorage mock data:
+// login and users, plus the mock menu the QR page falls back to.
 import seed from './mockData.js';
 import { eventsApi } from './events.js';
+import { dishesApi } from './dishes.js';
 
 const KEY = 'caterquery-data-v2';
 let db = JSON.parse(localStorage.getItem(KEY) || 'null') ?? structuredClone(seed);
@@ -9,20 +11,6 @@ let db = JSON.parse(localStorage.getItem(KEY) || 'null') ?? structuredClone(seed
 const persist = () => localStorage.setItem(KEY, JSON.stringify(db));
 const respond = (value) => new Promise((r) => setTimeout(() => r(structuredClone(value)), 80));
 const fail = (message) => Promise.reject(new Error(message));
-const nextId = (list) => Math.max(0, ...list.map((x) => x.id)) + 1;
-const find = (list, id) => list.find((x) => x.id === Number(id));
-
-function upsert(list, item) {
-  if (item.id) {
-    const i = list.findIndex((x) => x.id === item.id);
-    list[i] = item;
-  } else {
-    item = { ...item, id: nextId(list) };
-    list.push(item);
-  }
-  persist();
-  return respond(item);
-}
 
 export const api = {
   login(email, password) {
@@ -31,24 +19,8 @@ export const api = {
   },
 
   users: (role) => respond(role ? db.users.filter((u) => u.role === role) : db.users),
-  tags: () => respond(db.tags),
-  ingredients: () => respond(db.ingredients),
-  addIngredient(name) {
-    const existing = db.ingredients.find((i) => i.name.toLowerCase() === name.toLowerCase());
-    return existing ? respond(existing) : upsert(db.ingredients, { name });
-  },
 
-  dishes: () => respond(db.dishes),
-  dish: (id) => respond(find(db.dishes, id) ?? null),
-  saveDish: (dish) => upsert(db.dishes, dish),
-  deleteDish(id) {
-    const used = db.events.filter((e) => e.dishIds.includes(Number(id))).length;
-    if (used) return fail(`This dish is on ${used} event menu${used > 1 ? 's' : ''}. Remove it from those first.`);
-    db.dishes = db.dishes.filter((d) => d.id !== Number(id));
-    persist();
-    return respond(true);
-  },
-
+  ...dishesApi,
   ...eventsApi,
 
   // Public menu lookup used by the QR code page.
