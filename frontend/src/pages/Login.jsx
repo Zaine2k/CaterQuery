@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Button, Chip, ErrorText, Field } from '../components';
 
@@ -42,6 +42,7 @@ export default function Login() {
         </Field>
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="primary">Sign in</Button>
+        <p className="muted">New client? <Link to="/register">Create an account</Link></p>
         <div className="chip-row">
           <span className="label">Demo</span>
           {DEMO.map(([label, demoEmail]) => (

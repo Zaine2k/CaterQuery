@@ -1,15 +1,5 @@
 // Real backend calls for events, staff and clients. Vite proxies /api to the Express server.
-async function http(method, path, body) {
-  const res = await fetch(`/api${path}`, {
-    method,
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 404 && method === 'GET') return null;
-  const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(json?.error || res.statusText);
-  return json;
-}
+import { http } from './http.js';
 
 export const eventsApi = {
   events(filters = {}) {

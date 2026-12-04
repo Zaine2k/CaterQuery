@@ -13,6 +13,7 @@ export default function Layout() {
           <NavLink to="/events">Events</NavLink>
           {user.role === 'admin' && <NavLink to="/dishes">Dishes</NavLink>}
           {user.role === 'admin' && <NavLink to="/clients">Clients</NavLink>}
+          {user.role === 'client' && <NavLink to="/payments">Payments</NavLink>}
         </nav>
         <div className="user">
           <span className="muted">{user.name} · {user.role}</span>
