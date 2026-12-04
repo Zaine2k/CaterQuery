@@ -15,7 +15,9 @@ npm run db:seed     # reload the demo data only
 npm run db:migrate  # add newer columns to a database that already exists, keeping its data
 ```
 
-`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table.
+`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table. So far: the `course` column on `dish`, and photos for the demo dishes.
+
+Dish photos are links stored in `dish.photo`. The demo dishes use freely licensed images from Wikimedia Commons. On the dish form, **Find a photo** searches Wikipedia for the dish name and fills in the first photo it finds, and a dish saved with no photo gets one the same way.
 
 ## Test logins
 

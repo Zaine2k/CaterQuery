@@ -10,7 +10,7 @@
     "db:schema": "node --env-file-if-exists=.env src/applySchema.js schema procedures",
     "db:seed": "node --env-file-if-exists=.env src/applySchema.js seed",
     "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed",
-    "db:migrate": "node --env-file-if-exists=.env src/applySchema.js migrations/001_dish_course"
+    "db:migrate": "node --env-file-if-exists=.env src/applySchema.js migrations/001_dish_course migrations/002_dish_photos"
   },
   "dependencies": {
     "cors": "^2.8.5",
