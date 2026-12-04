@@ -63,6 +63,7 @@ export default function EventList() {
     <>
       <PageHeader title={user.role === 'client' ? 'My events' : 'Events'}>
         {isAdmin && <ButtonLink variant="primary" to="/events/new">New event</ButtonLink>}
+        {user.role === 'client' && <ButtonLink variant="primary" to="/bookings/new">Request an event</ButtonLink>}
       </PageHeader>
       <ErrorText>{error}</ErrorText>
 
@@ -89,7 +90,9 @@ export default function EventList() {
         </Card>
       )}
 
-      {upcoming.length ? group(upcoming) : <EmptyState>No upcoming events.</EmptyState>}
+      {upcoming.length ? group(upcoming) : (
+        <EmptyState>{user.role === 'client' ? 'No upcoming events yet. Use "Request an event" to book one.' : 'No upcoming events.'}</EmptyState>
+      )}
 
       {rest.length > 0 && (
         <>
