@@ -1,8 +1,9 @@
 // Mock API backed by localStorage. Replace these bodies with fetch('/api/...')
 // calls once the Express endpoints exist; the function signatures stay the same.
 import seed from './mockData.js';
+import { eventsApi } from './events.js';
 
-const KEY = 'caterquery-data-v1';
+const KEY = 'caterquery-data-v2';
 let db = JSON.parse(localStorage.getItem(KEY) || 'null') ?? structuredClone(seed);
 
 const persist = () => localStorage.setItem(KEY, JSON.stringify(db));
@@ -48,14 +49,7 @@ export const api = {
     return respond(true);
   },
 
-  events: () => respond(db.events),
-  event: (id) => respond(find(db.events, id) ?? null),
-  saveEvent: (event) => upsert(db.events, { qrToken: crypto.randomUUID(), ...event }),
-  deleteEvent(id) {
-    db.events = db.events.filter((e) => e.id !== Number(id));
-    persist();
-    return respond(true);
-  },
+  ...eventsApi,
 
   // Public menu lookup used by the QR code page.
   menu(token) {
