@@ -68,7 +68,7 @@ await query('SELECT * FROM search_dishes($1, $2)', [[1], [2]]);
 await query('CALL set_menu_dishes($1, $2)', [eventId, dishIds]);
 ```
 
-Two views are there to save joins: `user_account` (each user with their role) and `dish_allergen` (each dish with its allergens).
+Four views are there to save joins: `user_account` (each user with their role), `dish_allergen` (each dish with its allergens), and `tag_list` and `dish_tag_list` (dietary categories and allergens as the single list of tags the frontend uses).
 
 ## Matching the frontend's mock data
 
@@ -80,18 +80,17 @@ The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the 
 | `user.role` | `user_account.role` |
 | `dish.name`, `photoUrl` | `dish.dish_name`, `photo` |
 | `dish.ingredientIds` | `dish_contains_ingredient` |
-| `dish.tagIds` with kind `diet` | `dish_has_dietary_category` |
-| `dish.tagIds` with kind `allergen` | `dish_allergen` view (read only) |
+| `tags` | `tag_list` view (dietary categories, plus allergens with ids offset by 1000) |
+| `dish.tagIds` | `dish_tag_list` view. Diet tags are stored in `dish_has_dietary_category`, allergen tags are derived |
 | `event.name`, `date`, `guestCount` | `event.event_name`, `event_date`, `expected_guest_count` |
 | `event.clientId` | `booking.client_id` (join on `event_id`) |
 | `event.staffIds` | `staff_assigned_to_event` |
 | `event.dishIds` | `menu_includes_dish` |
 | `event.qrToken` | `menu.qr_token` |
 
-Three things to know when wiring it up:
+`backend/src/routes/dishes.js` and `menus.js` already use these tables. Two things to know when wiring up the rest:
 
-- **Allergens are not set on a dish.** They come from the dish's ingredients through `ingredient_can_be_allergen`. The allergen chips on the dish form should show what the ingredients give, not be toggled by hand.
-- **Diet and allergen ids overlap.** They are separate tables, so both start at 1. Keep them as two lists in the API rather than one `tagIds` list.
+- **Allergens are not set on a dish.** They come from the dish's ingredients through `ingredient_can_be_allergen`. The API ignores allergen tags when a dish is saved and returns the derived ones, so the allergen chips on the dish form should display what the ingredients give instead of being toggled by hand.
 - **`clientId` and `staffIds` are `client_id` and `staff_id`,** not `user_id`. `authenticate_user` returns both: `role_id` is the one to use in these columns.
 
 ## Changes from the relational model we submitted

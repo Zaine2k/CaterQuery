@@ -2,7 +2,7 @@
 -- Run after schema.sql. Safe to run again: everything uses CREATE OR REPLACE.
 --
 -- Contents
---   Views       user_account, dish_allergen
+--   Views       user_account, dish_allergen, tag_list, dish_tag_list
 --   Accounts    register_client, authenticate_user, enforce_single_role (trigger)
 --   Dishes      search_dishes, get_dish_allergens
 --   Bookings    request_booking, approve_booking, reject_booking, create_event_for_client
@@ -33,6 +33,21 @@ SELECT DISTINCT dci.dish_id, al.allergen_id, al.allergen_name
 FROM dish_contains_ingredient dci
 JOIN ingredient_can_be_allergen ica ON ica.ingredient_id = dci.ingredient_id
 JOIN allergen al ON al.allergen_id = ica.allergen_id;
+
+-- The frontend shows dietary categories and allergens as one list of "tags".
+-- These two views give it that shape without merging the tables: allergen ids are
+-- offset by 1000 so the two id ranges cannot collide.
+CREATE OR REPLACE VIEW tag_list AS
+SELECT dietary_category_id AS tag_id, category_name::VARCHAR AS name, 'diet' AS kind
+FROM dietary_category
+UNION ALL
+SELECT 1000 + allergen_id, allergen_name, 'allergen'
+FROM allergen;
+
+CREATE OR REPLACE VIEW dish_tag_list AS
+SELECT dish_id, dietary_category_id AS tag_id FROM dish_has_dietary_category
+UNION ALL
+SELECT dish_id, 1000 + allergen_id FROM dish_allergen;
 
 -- ============================================================
 -- ACCOUNTS
