@@ -46,6 +46,12 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: g
   color: var(--text); text-decoration: none;
 }
 .brand span { color: var(--accent); }
+/* Logo mark + wordmark (top bars, sign-in pages) */
+.brand-logo { display: inline-flex; align-items: center; gap: 0.55rem; }
+.brand .brand-word { color: var(--text); }
+.logo-mark { flex-shrink: 0; display: block; }
+.auth-logo { display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+.auth-logo .brand { font-size: 2.25rem; }
 .topbar nav { display: flex; gap: 0.25rem; }
 .topbar nav a { padding: 0.4rem 0.7rem; border-radius: var(--radius); color: var(--muted); text-decoration: none; font-weight: 500; }
 .topbar nav a:hover { color: var(--text); }

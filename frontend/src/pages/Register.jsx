@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { Button, ErrorText, Field } from '../components';
+import { Button, ErrorText, Field, LogoMark } from '../components';
 
 // Sign up for a client account. Staff and admin accounts are created by the business.
 export default function Register() {
@@ -34,7 +34,10 @@ export default function Register() {
   return (
     <div className="center">
       <form className="card stack narrow" onSubmit={submit}>
-        <h1>Create your account</h1>
+        <div className="auth-logo">
+          <LogoMark width={72} />
+          <h1>Create your account</h1>
+        </div>
         <p className="muted">For clients booking an event with us.</p>
         <Field label="First name">
           <input value={form.firstName} onChange={set('firstName')} required maxLength={50} autoComplete="given-name" />
