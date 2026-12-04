@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
-import { Button, ButtonLink, Card, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader } from '../components';
+import {
+  Button, ButtonLink, Card, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, TagBadges,
+} from '../components';
 
 const EMPTY = { name: '', description: '', photoUrl: '', ingredientIds: [], tagIds: [] };
 
@@ -11,37 +13,56 @@ export default function DishForm() {
   const [form, setForm] = useState(null);
   const [tags, setTags] = useState([]);
   const [ingredients, setIngredients] = useState([]);
-  const [newIngredient, setNewIngredient] = useState('');
+  const [newIngredient, setNewIngredient] = useState({ name: '', allergenIds: [] });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    Promise.all([id ? api.dish(id) : EMPTY, api.tags(), api.ingredients()]).then(([dish, t, i]) => {
-      setForm(dish ?? EMPTY);
-      setTags(t);
-      setIngredients(i);
-    });
+    Promise.all([id ? api.dish(id) : EMPTY, api.tags(), api.ingredients()])
+      .then(([dish, t, i]) => {
+        setForm(dish ?? EMPTY);
+        setTags(t);
+        setIngredients(i);
+      })
+      .catch((err) => setError(err.message));
   }, [id]);
 
-  if (!form) return <Loading />;
+  if (!form) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const tagsOf = (kind) => tags.filter((t) => t.kind === kind);
-  // Diet and allergen chips both toggle ids in the same tagIds list.
-  const setTagIds = (tagIds) => setForm({ ...form, tagIds });
+
+  // Only dietary categories are chosen by hand. A dish's allergens come from its
+  // ingredients (the database works them out), so they are shown here, not toggled.
+  const allergenIds = [
+    ...new Set(ingredients.filter((i) => form.ingredientIds.includes(i.id)).flatMap((i) => i.allergenIds)),
+  ];
 
   async function addIngredient() {
-    const name = newIngredient.trim();
+    const name = newIngredient.name.trim();
     if (!name) return;
-    const ing = await api.addIngredient(name);
-    if (!ingredients.some((i) => i.id === ing.id)) setIngredients([...ingredients, ing]);
-    if (!form.ingredientIds.includes(ing.id)) setForm({ ...form, ingredientIds: [...form.ingredientIds, ing.id] });
-    setNewIngredient('');
+    setError('');
+    try {
+      const ing = await api.addIngredient(name, newIngredient.allergenIds);
+      if (!ingredients.some((i) => i.id === ing.id)) setIngredients([...ingredients, ing]);
+      if (!form.ingredientIds.includes(ing.id)) setForm({ ...form, ingredientIds: [...form.ingredientIds, ing.id] });
+      setNewIngredient({ name: '', allergenIds: [] });
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function save(e) {
     e.preventDefault();
-    await api.saveDish(form);
-    navigate('/dishes');
+    setError('');
+    setSaving(true);
+    try {
+      await api.saveDish(form);
+      navigate('/dishes');
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
   }
 
   async function remove() {
@@ -72,9 +93,14 @@ export default function DishForm() {
 
       <Card as="section" className="stack">
         <h2>Dietary</h2>
-        <ChipGroup options={tagsOf('diet')} value={form.tagIds} onChange={setTagIds} />
+        <ChipGroup options={tagsOf('diet')} value={form.tagIds} onChange={(tagIds) => setForm({ ...form, tagIds })} />
         <h2>Contains allergens</h2>
-        <ChipGroup kind="allergen" options={tagsOf('allergen')} value={form.tagIds} onChange={setTagIds} />
+        {allergenIds.length ? (
+          <TagBadges tagIds={allergenIds} tags={tags} />
+        ) : (
+          <p className="muted">No allergens in the chosen ingredients.</p>
+        )}
+        <p className="muted">Worked out from the ingredients below.</p>
       </Card>
 
       <Card as="section" title="Ingredients" className="stack">
@@ -86,17 +112,26 @@ export default function DishForm() {
         <div className="inline">
           <input
             placeholder="Add an ingredient"
-            value={newIngredient}
-            onChange={(e) => setNewIngredient(e.target.value)}
+            value={newIngredient.name}
+            onChange={(e) => setNewIngredient({ ...newIngredient, name: e.target.value })}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addIngredient(); } }}
           />
           <Button onClick={addIngredient}>Add</Button>
         </div>
+        {newIngredient.name.trim() && (
+          <ChipGroup
+            label="It contains"
+            kind="allergen"
+            options={tagsOf('allergen')}
+            value={newIngredient.allergenIds}
+            onChange={(ids) => setNewIngredient({ ...newIngredient, allergenIds: ids })}
+          />
+        )}
       </Card>
 
       <ErrorText>{error}</ErrorText>
       <FormActions>
-        <Button type="submit" variant="primary">Save dish</Button>
+        <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Saving…' : 'Save dish'}</Button>
         <ButtonLink to="/dishes">Cancel</ButtonLink>
         {id && <Button variant="danger" className="push" onClick={remove}>Delete</Button>}
       </FormActions>
