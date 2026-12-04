@@ -12,7 +12,10 @@ PostgreSQL 14 or newer. Three files, loaded in this order:
 npm run db:reset    # schema + procedures + seed (use this the first time)
 npm run db:schema   # schema + procedures, no data
 npm run db:seed     # reload the demo data only
+npm run db:migrate  # add newer columns to a database that already exists, keeping its data
 ```
+
+`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table.
 
 ## Test logins
 
@@ -78,7 +81,8 @@ The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the 
 | --- | --- |
 | `user.name` | `app_user.fname` and `lname` |
 | `user.role` | `user_account.role` |
-| `dish.name`, `photoUrl` | `dish.dish_name`, `photo` |
+| `dish.name`, `photoUrl` | `dish.dish_name`, `photo` (the image URL) |
+| `dish.course` | `dish.course`: `APPETIZER`, `MAIN`, `SIDE`, `DESSERT` or `DRINK`, default `MAIN` |
 | `dish.ingredientIds` | `dish_contains_ingredient` |
 | `tags` | `tag_list` view (dietary categories, plus allergens with ids offset by 1000) |
 | `dish.tagIds` | `dish_tag_list` view. Diet tags are stored in `dish_has_dietary_category`, allergen tags are derived |
@@ -106,3 +110,4 @@ Building the app showed a few places where the model had to change. These need t
 7. **Dietary Category** no longer holds `EventID` and `MenuID`. Categories are attached to dishes (`dish_has_dietary_category`).
 8. **Menu** has a `qr_token` column, which the QR code points to.
 9. **Food Request** is a new table for requests sent from an event menu.
+10. **Dish** has a `course` column (appetizer, main, side, dessert or drink), so a menu can be grouped by course.

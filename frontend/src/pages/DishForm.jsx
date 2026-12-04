@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import {
-  Button, ButtonLink, Card, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, TagBadges,
+  Button, ButtonLink, Card, Chip, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, TagBadges,
 } from '../components';
 
-const EMPTY = { name: '', description: '', photoUrl: '', ingredientIds: [], tagIds: [] };
+const EMPTY = { name: '', description: '', photoUrl: '', course: 'MAIN', ingredientIds: [], tagIds: [] };
+
+// Where the dish sits in a meal. The menu page groups dishes under these headings.
+const COURSES = [['APPETIZER', 'Appetizer'], ['MAIN', 'Main'], ['SIDE', 'Side'], ['DESSERT', 'Dessert'], ['DRINK', 'Drink']];
 
 export default function DishForm() {
   const { id } = useParams();
@@ -89,6 +92,12 @@ export default function DishForm() {
         <Field label="Photo URL" wide>
           <input type="url" value={form.photoUrl} onChange={set('photoUrl')} placeholder="https://" />
         </Field>
+        <div className="chip-row span-2">
+          <span className="label">Course</span>
+          {COURSES.map(([value, label]) => (
+            <Chip key={value} on={(form.course ?? 'MAIN') === value} onClick={() => setForm({ ...form, course: value })}>{label}</Chip>
+          ))}
+        </div>
       </Card>
 
       <Card as="section" className="stack">

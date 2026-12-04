@@ -32,6 +32,9 @@ const DISH_COLUMNS = `
   d.dish_name AS name,
   COALESCE(d.description, '') AS description,
   COALESCE(d.photo, '') AS "photoUrl",
+  -- Read through to_jsonb so this still works on a database that has not run
+  -- db/migrations/001_dish_course.sql yet (course is then null).
+  to_jsonb(d)->>'course' AS course,
   ARRAY(SELECT ingredient_id FROM dish_contains_ingredient WHERE dish_id = d.dish_id ORDER BY ingredient_id) AS "ingredientIds",
   ARRAY(SELECT tag_id FROM dish_tag_list WHERE dish_id = d.dish_id ORDER BY tag_id) AS "tagIds"`;
 
@@ -55,6 +58,21 @@ export async function getDishes(db, { ids, diet = [], free = [], search = '' } =
 
 const getDish = async (db, id) => (await getDishes(db, { ids: [id] }))[0] ?? null;
 
+const COURSES = ['APPETIZER', 'MAIN', 'SIDE', 'DESSERT', 'DRINK'];
+
+// Whether dish.course exists yet (added by db/migrations/001_dish_course.sql).
+// Remembered once it does, so the check stops after the migration has been run.
+let courseColumn = false;
+async function hasCourseColumn() {
+  if (!courseColumn) {
+    const { rowCount } = await query(
+      "SELECT 1 FROM information_schema.columns WHERE table_name = 'dish' AND column_name = 'course'",
+    );
+    courseColumn = rowCount > 0;
+  }
+  return courseColumn;
+}
+
 // Validates a dish body. Returns { dish } or { error }.
 function parseDish(body = {}) {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -65,8 +83,12 @@ function parseDish(body = {}) {
   const tagIds = toIdList(body.tagIds);
   if (!ingredientIds || !tagIds) return { error: 'ingredientIds and tagIds must be lists of ids.' };
 
+  // course is optional: a dish saved without one keeps what it has (new dishes start as MAIN).
+  const course = typeof body.course === 'string' && body.course.trim() ? body.course.trim().toUpperCase() : null;
+  if (course && !COURSES.includes(course)) return { error: `course must be one of ${COURSES.join(', ')}.` };
+
   const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
-  return { dish: { name, description: text(body.description), photoUrl: text(body.photoUrl), ingredientIds, tagIds } };
+  return { dish: { name, description: text(body.description), photoUrl: text(body.photoUrl), course, ingredientIds, tagIds } };
 }
 
 // Only dietary categories are stored against the dish. Allergen tags are not saved:
@@ -105,6 +127,9 @@ async function saveDish(res, id, body) {
           [dish.name, dish.description, dish.photoUrl],
         );
         dishId = rows[0].dish_id;
+      }
+      if (dish.course && (await hasCourseColumn())) {
+        await client.query('UPDATE dish SET course = $2 WHERE dish_id = $1', [dishId, dish.course]);
       }
       await replaceLinks(client, dishId, dish);
       return getDish(client, dishId);
