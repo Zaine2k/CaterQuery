@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- CaterQuery favicon: the CQ monogram on a charcoal tile, heavy strokes for small sizes -->
   <rect width="64" height="64" rx="14" fill="#131716"/>
-  <svg x="5" y="12" width="54" height="40" viewBox="2 13 120 86">
+  <svg x="5" y="12" width="54" height="40" viewBox="-1.8 10.45 120 86">
     <path d="M57.3 30.2 A28 28 0 1 0 57.3 69.8" fill="none" stroke="#f2eee6" stroke-width="10" stroke-linecap="round"/>
     <circle cx="72" cy="50" r="28" fill="none" stroke="#131716" stroke-width="18"/>
     <circle cx="72" cy="50" r="28" fill="none" stroke="#7ea38a" stroke-width="10"/>

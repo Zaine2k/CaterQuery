@@ -26,7 +26,7 @@ export default function LogoMark({ width = 40, bg = 'var(--surface)', label = 'C
   return (
     <svg
       className="logo-mark"
-      viewBox="2 13 120 86"
+      viewBox="-1.8 10.45 120 86"
       width={width}
       height={Math.round((width * 86) / 120)}
       role={label ? 'img' : undefined}
