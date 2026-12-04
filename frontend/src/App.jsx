@@ -10,8 +10,12 @@ import DishList from './pages/DishList';
 import DishForm from './pages/DishForm';
 import ClientList from './pages/ClientList';
 import MenuPage from './pages/MenuPage';
+import BookingForm from './pages/BookingForm';
+import PaymentForm from './pages/PaymentForm';
+import PaymentHistory from './pages/PaymentHistory';
 
 const admin = (el) => <RequireAuth roles={['admin']}>{el}</RequireAuth>;
+const client = (el) => <RequireAuth roles={['client']}>{el}</RequireAuth>;
 
 export default function App() {
   return (
@@ -26,6 +30,9 @@ export default function App() {
         <Route path="/events/new" element={admin(<EventForm />)} />
         <Route path="/events/:id" element={<EventDetail />} />
         <Route path="/events/:id/edit" element={admin(<EventForm />)} />
+        <Route path="/events/:id/pay" element={client(<PaymentForm />)} />
+        <Route path="/bookings/new" element={client(<BookingForm />)} />
+        <Route path="/payments" element={client(<PaymentHistory />)} />
         <Route path="/dishes" element={admin(<DishList />)} />
         <Route path="/dishes/new" element={admin(<DishForm />)} />
         <Route path="/dishes/:id/edit" element={admin(<DishForm />)} />

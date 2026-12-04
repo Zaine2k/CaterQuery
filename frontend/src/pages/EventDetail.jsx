@@ -15,13 +15,15 @@ export default function EventDetail() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
+  const isClient = user.role === 'client';
   const canSeeRequests = user.role !== 'client';
+  const canSeePayments = user.role !== 'staff'; // admins, and the client the event belongs to
 
   async function load() {
     try {
       const [event, dishes, tags, ingredients, staff, payments, requests] = await Promise.all([
         api.event(id), api.dishes(), api.tags(), api.ingredients(), api.staff(),
-        isAdmin ? api.eventPayments(id) : [],
+        canSeePayments ? api.eventPayments(id) : [],
         canSeeRequests ? api.eventRequests(id) : [],
       ]);
       setData({ event, dishes, tags, ingredients, staff: byId(staff), payments, requests });
@@ -64,6 +66,11 @@ export default function EventDetail() {
     if (confirm(text)) run(() => api.setEventStatus(event.id, status));
   };
 
+  const cancelRequest = () => {
+    if (confirm(`Cancel your request for "${event.name}"?`)) run(() => api.cancelBooking(event.id));
+  };
+  const canPay = isClient && event.bookingStatus === 'APPROVED';
+
   const showPeople = user.role !== 'client';
   const time = event.startTime && (event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime);
   const totalPaid = payments.filter((p) => p.status === 'PAID' || p.status === 'COMPLETED').reduce((s, p) => s + Number(p.amount), 0);
@@ -90,6 +97,8 @@ export default function EventDetail() {
             <Button variant="danger" onClick={remove}>Delete</Button>
           </>
         )}
+        {canPay && <ButtonLink variant="primary" to={`/events/${event.id}/pay`}>Make a payment</ButtonLink>}
+        {isClient && event.status === 'REQUESTED' && <Button variant="danger" onClick={cancelRequest}>Cancel request</Button>}
       </PageHeader>
       <ErrorText>{error}</ErrorText>
 
@@ -114,7 +123,7 @@ export default function EventDetail() {
         )}
       </div>
 
-      {isAdmin && (
+      {canSeePayments && (isAdmin || event.bookingStatus === 'APPROVED') && (
         <Card title="Payments" className="stack no-print">
           {payments.length === 0 ? <EmptyState>No payments yet.</EmptyState> : (
             <>
