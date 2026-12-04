@@ -137,7 +137,9 @@ CREATE TABLE dish (
     dish_id      INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     dish_name    VARCHAR(150) NOT NULL UNIQUE,
     description  TEXT,
-    photo        TEXT                     -- URL of the dish photo
+    photo        TEXT,                    -- URL of the dish photo
+    course       VARCHAR(10) NOT NULL DEFAULT 'MAIN'   -- where the dish sits in a meal
+                 CHECK (course IN ('APPETIZER', 'MAIN', 'SIDE', 'DESSERT', 'DRINK'))
 );
 
 CREATE TABLE ingredient (
@@ -220,4 +222,5 @@ CREATE INDEX idx_payment_client      ON payment (client_id);
 CREATE INDEX idx_payment_booking     ON payment (booking_id);
 CREATE INDEX idx_includes_dish       ON menu_includes_dish (dish_id);
 CREATE INDEX idx_dish_diet_category  ON dish_has_dietary_category (dietary_category_id);
+CREATE INDEX idx_dish_course         ON dish (course);
 CREATE INDEX idx_food_request_event  ON food_request (event_id);

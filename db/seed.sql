@@ -79,15 +79,15 @@ JOIN allergen   a ON a.allergen_name   = v.allergen_name;
 -- Dish profiles
 -- ------------------------------------------------------------
 
-INSERT INTO dish (dish_name, description) VALUES
-    ('Chicken Biryani',      'Spiced basmati rice layered with marinated chicken.'),
-    ('Hummus Platter',       'Chickpea hummus with olive oil, served with crudités.'),
-    ('Garlic Butter Shrimp', 'Pan-seared shrimp in lemon garlic butter.'),
-    ('Almond Cake',          'Light sponge with toasted almonds.'),
-    ('Teriyaki Tofu Bowl',   'Glazed tofu over rice with greens.'),
-    ('Garden Salad',         'Mixed greens with lemon olive oil dressing.'),
-    ('Beef Stew',            'Slow-braised beef with potatoes.'),
-    ('Mashed Potatoes',      'Creamy whipped potatoes.');
+INSERT INTO dish (dish_name, course, description) VALUES
+    ('Chicken Biryani',      'MAIN',      'Spiced basmati rice layered with marinated chicken.'),
+    ('Hummus Platter',       'APPETIZER', 'Chickpea hummus with olive oil, served with crudités.'),
+    ('Garlic Butter Shrimp', 'APPETIZER', 'Pan-seared shrimp in lemon garlic butter.'),
+    ('Almond Cake',          'DESSERT',   'Light sponge with toasted almonds.'),
+    ('Teriyaki Tofu Bowl',   'MAIN',      'Glazed tofu over rice with greens.'),
+    ('Garden Salad',         'APPETIZER', 'Mixed greens with lemon olive oil dressing.'),
+    ('Beef Stew',            'MAIN',      'Slow-braised beef with potatoes.'),
+    ('Mashed Potatoes',      'SIDE',      'Creamy whipped potatoes.');
 
 INSERT INTO dish_contains_ingredient (dish_id, ingredient_id)
 SELECT d.dish_id, i.ingredient_id
