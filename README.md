@@ -146,3 +146,27 @@ npm run dev
 ```
 
 The client runs at http://localhost:5173 and the API at http://localhost:5000. Visit http://localhost:5000/api/health to check that the API can reach the database.
+
+## Shared database (Neon)
+
+Instead of a local database, you can point the backend at the team's shared Neon database. Two logins exist:
+
+| Login | Who has it | What it can do |
+| --- | --- | --- |
+| `caterquery_app` | Everyone. Ask Zaine for the connection string | Read and write rows and call every stored procedure, so the whole app works. It **cannot** drop, truncate, alter or create tables, so `db:reset`, `db:schema` and `db:seed` fail with it. |
+| `neondb_owner` | Zaine only | Everything, including rebuilding the schema |
+
+To use it, put the `caterquery_app` connection string in your own `backend/.env` as `DATABASE_URL`. Never commit it: `.env` files are gitignored.
+
+**Guard rails**
+
+- `db:reset`, `db:schema` and `db:seed` refuse to run against any database that is not on your own machine unless you confirm the host. To rebuild the shared database on purpose (owner only):
+  ```bash
+  CONFIRM_DB_HOST=<host from DATABASE_URL> npm run db:reset                  # Git Bash / macOS / Linux
+  $env:CONFIRM_DB_HOST="<host from DATABASE_URL>"; npm run db:reset          # PowerShell
+  ```
+  This wipes everyone's data in the shared database. Tell the team first.
+- Need a table or column changed? Ask Divakar, who changes `db/schema.sql`. Zaine then applies it to the shared database.
+- Want to experiment freely? Use a local database, or ask Zaine for your own Neon branch (a private copy of the shared database).
+- Mistakes can be undone: Neon can restore the database to any point in the last 6 hours from the Neon console.
+- To create the restricted login, or to change its password if the string leaks, the owner runs `npm run db:app-role`. It writes the new connection string to `backend/.env.teammate` and never prints it. Changing the password logs out the old string, so share the new one.
