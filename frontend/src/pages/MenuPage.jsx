@@ -5,28 +5,6 @@ import { filterDishes, formatDate } from '../lib/format';
 import { DishDetail, DishGrid, EmptyState, Loading, TagFilter } from '../components';
 import './MenuPage.css';
 
-// Brand fonts, loaded only when the public menu is opened.
-const FONTS_URL =
-  'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Cormorant+Garamond:wght@700&family=Cormorant+SC:wght@700&display=swap';
-
-function useMenuTheme() {
-  useEffect(() => {
-    if (!document.querySelector(`link[href="${FONTS_URL}"]`)) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = FONTS_URL;
-      document.head.appendChild(link);
-    }
-    // Dark page background behind the menu (also shows when a phone overscrolls).
-    const root = document.documentElement;
-    const previous = root.style.background;
-    root.style.background = '#131716';
-    return () => {
-      root.style.background = previous;
-    };
-  }, []);
-}
-
 // Courses, in the order they are shown.
 const COURSES = [
   ['appetizer', 'Appetizers'],
@@ -95,7 +73,6 @@ export default function MenuPage() {
   const { token } = useParams();
   const [data, setData] = useState(undefined); // undefined: loading, null: invalid link
   const [failed, setFailed] = useState(false);
-  useMenuTheme();
 
   useEffect(() => {
     let current = true;

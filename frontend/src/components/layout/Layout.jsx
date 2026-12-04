@@ -8,7 +8,7 @@ export default function Layout() {
   return (
     <>
       <header className="topbar no-print">
-        <Link to="/events" className="brand">CaterQuery</Link>
+        <Link to="/events" className="brand">Cater<span>Query</span></Link>
         <nav>
           <NavLink to="/events">Events</NavLink>
           {user.role === 'admin' && <NavLink to="/dishes">Dishes</NavLink>}
