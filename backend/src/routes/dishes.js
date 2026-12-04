@@ -8,6 +8,11 @@ const router = Router();
 
 const FK_VIOLATION = '23503';
 const RESTRICT_VIOLATION = '23001';
+const UNIQUE_VIOLATION = '23505';
+
+// Tag ids come from the tag_list view: dietary categories keep their own id,
+// allergens are offset by 1000 (see db/procedures.sql).
+const ALLERGEN_OFFSET = 1000;
 
 export const toId = (value) => {
   const n = Number(value);
@@ -24,11 +29,11 @@ export function toIdList(value) {
 
 const DISH_COLUMNS = `
   d.dish_id AS id,
-  d.name,
+  d.dish_name AS name,
   COALESCE(d.description, '') AS description,
-  COALESCE(d.photo_url, '') AS "photoUrl",
-  ARRAY(SELECT ingredient_id FROM dish_ingredient WHERE dish_id = d.dish_id ORDER BY ingredient_id) AS "ingredientIds",
-  ARRAY(SELECT tag_id FROM dish_tag WHERE dish_id = d.dish_id ORDER BY tag_id) AS "tagIds"`;
+  COALESCE(d.photo, '') AS "photoUrl",
+  ARRAY(SELECT ingredient_id FROM dish_contains_ingredient WHERE dish_id = d.dish_id ORDER BY ingredient_id) AS "ingredientIds",
+  ARRAY(SELECT tag_id FROM dish_tag_list WHERE dish_id = d.dish_id ORDER BY tag_id) AS "tagIds"`;
 
 export async function getDishes(db, { ids, diet = [], free = [], search = '' } = {}) {
   const { rows } = await db.query(
@@ -38,11 +43,11 @@ export async function getDishes(db, { ids, diet = [], free = [], search = '' } =
         -- has every selected diet tag
         AND NOT EXISTS (
           SELECT 1 FROM unnest($2::int[]) AS want(tag_id)
-           WHERE NOT EXISTS (SELECT 1 FROM dish_tag dt WHERE dt.dish_id = d.dish_id AND dt.tag_id = want.tag_id))
+           WHERE NOT EXISTS (SELECT 1 FROM dish_tag_list dt WHERE dt.dish_id = d.dish_id AND dt.tag_id = want.tag_id))
         -- has none of the selected allergens
-        AND NOT EXISTS (SELECT 1 FROM dish_tag dt WHERE dt.dish_id = d.dish_id AND dt.tag_id = ANY($3::int[]))
-        AND ($4::text = '' OR d.name ILIKE '%' || $4::text || '%')
-      ORDER BY d.name`,
+        AND NOT EXISTS (SELECT 1 FROM dish_tag_list dt WHERE dt.dish_id = d.dish_id AND dt.tag_id = ANY($3::int[]))
+        AND ($4::text = '' OR d.dish_name ILIKE '%' || $4::text || '%')
+      ORDER BY d.dish_name`,
     [ids ?? null, diet, free, search.trim()],
   );
   return rows;
@@ -64,14 +69,20 @@ function parseDish(body = {}) {
   return { dish: { name, description: text(body.description), photoUrl: text(body.photoUrl), ingredientIds, tagIds } };
 }
 
+// Only dietary categories are stored against the dish. Allergen tags are not saved:
+// a dish's allergens are derived from its ingredients (ingredient_can_be_allergen).
 async function replaceLinks(client, dishId, { ingredientIds, tagIds }) {
-  await client.query('DELETE FROM dish_ingredient WHERE dish_id = $1', [dishId]);
-  await client.query('DELETE FROM dish_tag WHERE dish_id = $1', [dishId]);
+  const dietIds = tagIds.filter((id) => id < ALLERGEN_OFFSET);
+  await client.query('DELETE FROM dish_contains_ingredient WHERE dish_id = $1', [dishId]);
+  await client.query('DELETE FROM dish_has_dietary_category WHERE dish_id = $1', [dishId]);
   await client.query(
-    'INSERT INTO dish_ingredient (dish_id, ingredient_id) SELECT $1, unnest($2::int[])',
+    'INSERT INTO dish_contains_ingredient (dish_id, ingredient_id) SELECT $1, unnest($2::int[])',
     [dishId, ingredientIds],
   );
-  await client.query('INSERT INTO dish_tag (dish_id, tag_id) SELECT $1, unnest($2::int[])', [dishId, tagIds]);
+  await client.query(
+    'INSERT INTO dish_has_dietary_category (dish_id, dietary_category_id) SELECT $1, unnest($2::int[])',
+    [dishId, dietIds],
+  );
 }
 
 // Shared by create and update. Unknown ingredient or tag ids -> 400.
@@ -84,13 +95,13 @@ async function saveDish(res, id, body) {
       let dishId = id;
       if (dishId) {
         const { rowCount } = await client.query(
-          'UPDATE dish SET name = $2, description = $3, photo_url = $4 WHERE dish_id = $1',
+          'UPDATE dish SET dish_name = $2, description = $3, photo = $4 WHERE dish_id = $1',
           [dishId, dish.name, dish.description, dish.photoUrl],
         );
         if (!rowCount) return null;
       } else {
         const { rows } = await client.query(
-          'INSERT INTO dish (name, description, photo_url) VALUES ($1, $2, $3) RETURNING dish_id',
+          'INSERT INTO dish (dish_name, description, photo) VALUES ($1, $2, $3) RETURNING dish_id',
           [dish.name, dish.description, dish.photoUrl],
         );
         dishId = rows[0].dish_id;
@@ -102,6 +113,7 @@ async function saveDish(res, id, body) {
     res.status(id ? 200 : 201).json(saved);
   } catch (err) {
     if (err.code === FK_VIOLATION) return res.status(400).json({ error: 'Unknown ingredient or tag id.' });
+    if (err.code === UNIQUE_VIOLATION) return res.status(409).json({ error: 'A dish with that name already exists.' });
     throw err;
   }
 }
@@ -137,7 +149,7 @@ router.delete('/dishes/:id', async (req, res) => {
   if (!id) return res.status(404).json({ error: 'Dish not found.' });
 
   const inUse = async () => {
-    const { rows } = await query('SELECT COUNT(*)::int AS n FROM event_dish WHERE dish_id = $1', [id]);
+    const { rows } = await query('SELECT COUNT(*)::int AS n FROM menu_includes_dish WHERE dish_id = $1', [id]);
     const n = rows[0].n;
     return `This dish is on ${n} event menu${n === 1 ? '' : 's'}. Remove it from those first.`;
   };
@@ -147,7 +159,7 @@ router.delete('/dishes/:id', async (req, res) => {
     if (!rowCount) return res.status(404).json({ error: 'Dish not found.' });
     res.status(204).end();
   } catch (err) {
-    // event_dish.dish_id is ON DELETE RESTRICT (23001); a NO ACTION FK would raise 23503 instead.
+    // menu_includes_dish.dish_id is ON DELETE RESTRICT (23001); a NO ACTION FK would raise 23503 instead.
     if (err.code === RESTRICT_VIOLATION || err.code === FK_VIOLATION) return res.status(409).json({ error: await inUse() });
     throw err;
   }
@@ -155,12 +167,12 @@ router.delete('/dishes/:id', async (req, res) => {
 
 // GET /api/tags -> diet categories and allergens: [{ id, name, kind: 'diet' | 'allergen' }]
 router.get('/tags', async (_req, res) => {
-  const { rows } = await query('SELECT tag_id AS id, name, kind FROM dietary_tag ORDER BY kind, name');
+  const { rows } = await query('SELECT tag_id AS id, name, kind FROM tag_list ORDER BY kind, name');
   res.json(rows);
 });
 
 router.get('/ingredients', async (_req, res) => {
-  const { rows } = await query('SELECT ingredient_id AS id, name FROM ingredient ORDER BY name');
+  const { rows } = await query('SELECT ingredient_id AS id, ingredient_name AS name FROM ingredient ORDER BY ingredient_name');
   res.json(rows);
 });
 
@@ -170,13 +182,13 @@ router.post('/ingredients', async (req, res) => {
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   if (name.length > 100) return res.status(400).json({ error: 'Name must be 100 characters or fewer.' });
 
-  const existing = await query('SELECT ingredient_id AS id, name FROM ingredient WHERE lower(name) = lower($1)', [name]);
+  const existing = await query('SELECT ingredient_id AS id, ingredient_name AS name FROM ingredient WHERE lower(ingredient_name) = lower($1)', [name]);
   if (existing.rows[0]) return res.json(existing.rows[0]);
 
   const { rows } = await query(
-    `INSERT INTO ingredient (name) VALUES ($1)
-     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
-     RETURNING ingredient_id AS id, name`,
+    `INSERT INTO ingredient (ingredient_name) VALUES ($1)
+     ON CONFLICT (ingredient_name) DO UPDATE SET ingredient_name = EXCLUDED.ingredient_name
+     RETURNING ingredient_id AS id, ingredient_name AS name`,
     [name],
   );
   res.status(201).json(rows[0]);

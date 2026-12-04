@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
-    "db:schema": "node --env-file-if-exists=.env src/applySchema.js"
+    "db:schema": "node --env-file-if-exists=.env src/applySchema.js schema procedures",
+    "db:seed": "node --env-file-if-exists=.env src/applySchema.js seed",
+    "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -8,7 +8,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 **Due Friday, Dec 4 at 11:59 PM on D2L.** Three submissions: the final report (one PDF), the code and manual (this repo), and a peer evaluation form from each of us individually.
 
-**Where we are:** the repo is a scaffold. The client has placeholder pages, the server only has `/api/health`, and `db/schema.sql` is an early draft that does not match the relational model we submitted. Everything below still has to be built.
+**Where we are:** the database is done (schema, stored procedures and demo data, see [`db/README.md`](db/README.md)). The frontend pages run on mock data in `frontend/src/api`. The backend only has `/api/health`, so the API routes that connect the two still have to be built.
 
 ### Who owns what
 
@@ -21,9 +21,9 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 #### Divakar: database, accounts, client side
 
-- [ ] Replace `db/schema.sql` with the final schema that matches our relational model (admin, staff, client, booking, payment, menu, allergen and the junction tables)
-- [ ] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
-- [ ] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
+- [x] Replace `db/schema.sql` with the final schema that matches our relational model (admin, staff, client, booking, payment, menu, allergen and the junction tables)
+- [x] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
+- [x] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
 - [ ] Login and register (API and pages), with each role only able to reach its own pages
 - [ ] Client: submit a booking request, see booking status and events, make a payment, see payment history
 - [ ] Report: implementation section (DBMS used, SQL statements, decisions made going from the EERD to the relational model)
@@ -138,8 +138,8 @@ npm install
 createdb caterquery
 cp backend/.env.example backend/.env   # then edit DATABASE_URL if needed
 
-# 3. Create the tables
-npm run db:schema
+# 3. Create the tables, stored procedures and demo data
+npm run db:reset
 
 # 4. Start the client and server together
 npm run dev

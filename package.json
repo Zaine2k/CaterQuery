@@ -12,7 +12,9 @@
     "dev:frontend": "npm run dev -w frontend",
     "dev:backend": "npm run dev -w backend",
     "build": "npm run build -w frontend",
-    "db:schema": "npm run db:schema -w backend"
+    "db:schema": "npm run db:schema -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:reset": "npm run db:reset -w backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
