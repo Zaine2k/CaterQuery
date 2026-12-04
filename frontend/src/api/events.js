@@ -28,5 +28,4 @@ export const eventsApi = {
   staff: () => http('GET', '/staff'),
   clients: () => http('GET', '/clients'),
   eventPayments: (id) => http('GET', `/events/${id}/payments`),
-  eventRequests: (id) => http('GET', `/events/${id}/requests`),
 };

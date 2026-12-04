@@ -6,7 +6,6 @@ import { byId, formatDate } from '../lib/format';
 import { Button, ButtonLink, Card, EmptyState, ErrorText, FactList, Loading, MenuView, PageHeader, QrCard, StatusBadge } from '../components';
 
 const money = (n) => Number(n).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
-const when = (iso) => (iso ? new Date(iso).toLocaleString() : '');
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -15,16 +14,14 @@ export default function EventDetail() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
-  const canSeeRequests = user.role !== 'client';
 
   async function load() {
     try {
-      const [event, dishes, tags, ingredients, staff, payments, requests] = await Promise.all([
+      const [event, dishes, tags, ingredients, staff, payments] = await Promise.all([
         api.event(id), api.dishes(), api.tags(), api.ingredients(), api.staff(),
         isAdmin ? api.eventPayments(id) : [],
-        canSeeRequests ? api.eventRequests(id) : [],
       ]);
-      setData({ event, dishes, tags, ingredients, staff: byId(staff), payments, requests });
+      setData({ event, dishes, tags, ingredients, staff: byId(staff), payments });
     } catch (err) {
       setData({ event: null });
       setError(err.message);
@@ -34,7 +31,7 @@ export default function EventDetail() {
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <Loading />;
-  const { event, dishes, tags, ingredients, staff, payments, requests } = data;
+  const { event, dishes, tags, ingredients, staff, payments } = data;
   if (!event || (user.role === 'client' && event.clientId !== user.roleId)) {
     return <><ErrorText>{error}</ErrorText><p>Event not found. <Link to="/events">Back to events</Link></p></>;
   }
@@ -133,26 +130,6 @@ export default function EventDetail() {
               </ul>
               <p><strong>Total paid: {money(totalPaid)}</strong>{total !== totalPaid && <span className="muted"> (of {money(total)} recorded)</span>}</p>
             </>
-          )}
-        </Card>
-      )}
-
-      {canSeeRequests && (
-        <Card title="Food requests" className="stack no-print">
-          {requests.length === 0 ? <EmptyState>No food requests.</EmptyState> : (
-            <ul className="event-list">
-              {requests.map((r) => (
-                <li key={r.id} className="event-row">
-                  <div>
-                    <strong>{r.dishName} × {r.quantity}</strong>
-                    <div className="muted">
-                      {r.requesterName}{r.requestedAt && ` · ${when(r.requestedAt)}`}
-                    </div>
-                    {r.note && <div>{r.note}</div>}
-                  </div>
-                </li>
-              ))}
-            </ul>
           )}
         </Card>
       )}

@@ -313,31 +313,4 @@ router.get('/:id/payments', async (req, res) => {
   res.json(rows.map((r) => ({ ...r, amount: Number(r.amount) })));
 });
 
-// GET /api/events/:id/requests - food requests for the event, newest first.
-router.get('/:id/requests', async (req, res) => {
-  const id = toId(req.params.id);
-  if (!id) return notFound(res);
-  const exists = await query('SELECT 1 FROM event WHERE event_id = $1', [id]);
-  if (!exists.rowCount) return notFound(res);
-
-  const { rows } = await query(
-    `SELECT fr.request_id AS id,
-            fr.dish_id AS "dishId",
-            d.dish_name AS "dishName",
-            fr.quantity,
-            fr.note,
-            fr.requested_at AS "requestedAt",
-            fr.client_id AS "clientId",
-            COALESCE(u.fname || ' ' || u.lname, 'Guest') AS "requesterName"
-       FROM food_request fr
-       JOIN dish d ON d.dish_id = fr.dish_id
-       LEFT JOIN client c ON c.client_id = fr.client_id
-       LEFT JOIN app_user u ON u.user_id = c.user_id
-      WHERE fr.event_id = $1
-      ORDER BY fr.requested_at DESC, fr.request_id DESC`,
-    [id],
-  );
-  res.json(rows);
-});
-
 export default router;

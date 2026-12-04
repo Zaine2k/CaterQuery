@@ -12,7 +12,7 @@
 
 BEGIN;
 
-TRUNCATE food_request, dish_has_dietary_category, menu_includes_dish,
+TRUNCATE dish_has_dietary_category, menu_includes_dish,
          ingredient_can_be_allergen, dish_contains_ingredient,
          allergen, dietary_category, ingredient, dish, menu,
          credit_card, apple_pay, payment, booking, staff_assigned_to_event,
@@ -126,7 +126,7 @@ JOIN dish             d ON d.dish_name     = v.dish_name
 JOIN dietary_category c ON c.category_name = v.category_name;
 
 -- ------------------------------------------------------------
--- Events, bookings, menus, staff, payments and food requests.
+-- Events, bookings, menus, staff and payments.
 -- Loaded through the stored procedures, so the seed also exercises them.
 -- ------------------------------------------------------------
 
@@ -140,7 +140,6 @@ DECLARE
     v_wedding INT;
     v_lunch   INT;
     v_brunch  INT;
-    v_token   UUID;
     v_dishes  INT[];
 BEGIN
     -- Three events created by the admin
@@ -185,13 +184,6 @@ BEGIN
     PERFORM record_credit_card_payment(
         (SELECT booking_id FROM booking WHERE event_id = v_brunch),
         600.00, '4242424242424242', DATE '2029-12-31', '123', 'Morgan Patel');
-
-    -- Food requests from the wedding menu: one from a guest, one from the client
-    SELECT qr_token INTO v_token FROM menu WHERE event_id = v_wedding;
-    PERFORM submit_food_request(v_token,
-        (SELECT dish_id FROM dish WHERE dish_name = 'Hummus Platter'), 2, 'Table 6');
-    PERFORM submit_food_request(v_token,
-        (SELECT dish_id FROM dish WHERE dish_name = 'Garden Salad'), 1, 'No dressing please', v_morgan);
 
     -- The brunch has already happened
     CALL complete_past_events();
