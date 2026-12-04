@@ -9,7 +9,8 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:schema": "node --env-file-if-exists=.env src/applySchema.js schema procedures",
     "db:seed": "node --env-file-if-exists=.env src/applySchema.js seed",
-    "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed"
+    "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed",
+    "db:app-role": "node --env-file-if-exists=.env src/createAppRole.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -91,6 +91,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .badge { font-size: 0.72rem; padding: 0.1rem 0.5rem; border-radius: 999px; }
 .badge.diet { background: var(--accent-soft); color: var(--accent); }
 .badge.allergen { background: var(--warn-soft); color: var(--warn); }
+/* Event status */
+.badge.status-requested { background: var(--warn-soft); color: var(--warn); }
+.badge.status-confirmed { background: var(--accent-soft); color: var(--accent); }
+.badge.status-completed { background: var(--border); color: var(--muted); }
+.badge.status-cancelled { background: #fbe4e2; color: var(--danger); }
 
 /* Dish cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }

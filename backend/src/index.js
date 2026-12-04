@@ -5,6 +5,9 @@ import dishesRouter from './routes/dishes.js';
 import menusRouter from './routes/menus.js';
 import publicMenuRouter from './routes/publicMenu.js';
 
+import eventsRouter from './routes/events.js';
+import staffRouter, { clientsRouter } from './routes/staff.js';
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -14,6 +17,9 @@ app.use(express.json());
 app.use('/api/health', healthRouter);
 app.use('/api/menus', menusRouter);
 app.use('/api/public/menus', publicMenuRouter); // QR menu, no login
+app.use('/api/events', eventsRouter);
+app.use('/api/staff', staffRouter);
+app.use('/api/clients', clientsRouter);
 app.use('/api', dishesRouter); // /api/dishes, /api/tags, /api/ingredients
 
 // Unhandled errors (Express 5 forwards rejected async handlers here) -> JSON 500.
