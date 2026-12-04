@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './lib/auth';
 import { Layout } from './components';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import EventList from './pages/EventList';
 import EventDetail from './pages/EventDetail';
 import EventForm from './pages/EventForm';
@@ -16,6 +17,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       {/* QR code target: public, no sign-in */}
       <Route path="/menu/:token" element={<MenuPage />} />
 
