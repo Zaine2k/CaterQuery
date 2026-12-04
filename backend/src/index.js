@@ -3,6 +3,7 @@ import cors from 'cors';
 import healthRouter from './routes/health.js';
 import dishesRouter from './routes/dishes.js';
 import menusRouter from './routes/menus.js';
+import publicMenuRouter from './routes/publicMenu.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -12,6 +13,7 @@ app.use(express.json());
 
 app.use('/api/health', healthRouter);
 app.use('/api/menus', menusRouter);
+app.use('/api/public/menus', publicMenuRouter); // QR menu, no login
 app.use('/api', dishesRouter); // /api/dishes, /api/tags, /api/ingredients
 
 // Unhandled errors (Express 5 forwards rejected async handlers here) -> JSON 500.

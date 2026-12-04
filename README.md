@@ -17,7 +17,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 | Divakar | Database, accounts, client side | `auth.js`, `bookings.js`, `payments.js` | Login, Register, Client dashboard |
 | Zaine | Admin dishes and menus | `dishes.js`, `menus.js` | Admin dishes, Admin menu builder |
 | Hussain | Admin events and staff side | `events.js`, `staff.js` | Admin bookings and events, Staff views |
-| Kearmouy | Public menu and final report | `publicMenu.js` | `/menu/:eventId` |
+| Kearmouy | Public menu and final report | `publicMenu.js` | `/menu/:token` |
 
 #### Divakar: database, accounts, client side
 
@@ -46,11 +46,19 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 #### Kearmouy: public menu and final report
 
-- [ ] `/menu/:eventId`, the page the QR code opens, with no login needed: dishes with photos, descriptions, ingredients, allergens and dietary tags
-- [ ] Filter the menu by dietary category and submit a food request to event staff
+- [x] `/menu/:token`, the page the QR code opens, with no login needed: dishes with photos, descriptions, ingredients, allergens and dietary tags
+- [x] Filter the menu by dietary category. The menu is view only: guests order verbally with staff at the event, so there is no food request in the app
 - [ ] Revised EERD and relational model diagrams, with the changes since our presentation clearly marked
 - [ ] Write the abstract (300 words max), introduction, brief system description and references
 - [ ] Collect everyone's sections and screenshots, assemble the report and export the PDF
+
+Public menu progress (branch `kearmouy`):
+
+- [x] API: `GET /api/public/menus/:token` in `backend/src/routes/publicMenu.js`, mounted in `backend/src/index.js`. No login, read only. It looks up the event by `menu.qr_token`, gets the dishes from the `get_public_menu` stored procedure, and returns `{ event: { name, date, venue }, dishes, tags, ingredients }`, the same shape as the mock `api.menu()`. A link that is not a UUID, is unknown, or belongs to a cancelled event gets `404 { error: 'This menu link is not valid.' }`.
+- [x] `/menu/:token` page (`frontend/src/pages/MenuPage.jsx`) reads that API through `frontend/src/api/publicMenu.js`. It shows "This menu link is not valid." for a link that neither the API nor the mock data knows
+- Temporary mock fallback (in `frontend/src/api/publicMenu.js`, marked `TEMPORARY`): the page tries the real API first. If the API is down, or the link is not in the database, it uses the existing mock `api.menu()` instead. This keeps the page usable without a database, and keeps the admin event page's QR code and "Open menu page" link working while events are still mock data. Delete the block once events come from the API
+- Try it with mock data (no database needed): `npm run dev:frontend`, then open http://localhost:5173/menu/7d1c2f0a-demo-wedding. The other mock menus are `3b9e5d44-demo-holiday` and `a12f8c90-demo-brunch`
+- Try it with the database: `npm run db:reset` and `npm run dev`, then open http://localhost:5173/menu/7d1c2f0a-0000-4000-8000-000000000001 (Patel Wedding Reception). The other seeded menus are `3b9e5d44-0000-4000-8000-000000000002` (holiday lunch) and `a12f8c90-0000-4000-8000-000000000003` (brunch, completed)
 
 #### Everyone
 
