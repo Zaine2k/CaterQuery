@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicMenu } from '../api/publicMenu';
 import { filterDishes, formatDate, toggle } from '../lib/format';
-import { DishDetail, DishGrid, EmptyState, Loading } from '../components';
+import { DishDetail, DishGrid, EmptyState, Loading, LogoMark } from '../components';
 import './MenuPage.css';
 
 // Courses, in the order they are shown.
@@ -137,7 +137,10 @@ export default function MenuPage() {
     <div className="qr-menu">
       {/* Wordmark only: the signed-in app's logo links to a sign-in page guests can't use */}
       <header className="topbar">
-        <span className="brand">Cater<span>Query</span></span>
+        <span className="brand brand-logo">
+          <LogoMark width={40} label="" />
+          <span className="brand-word">Cater<span>Query</span></span>
+        </span>
       </header>
       <main className="menu-page">
         {failed ? (

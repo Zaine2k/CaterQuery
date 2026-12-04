@@ -9,6 +9,7 @@ export { default as EmptyState } from './ui/EmptyState';
 export { default as ErrorText } from './ui/ErrorText';
 export { default as FactList } from './ui/FactList';
 export { default as Field } from './ui/Field';
+export { default as LogoMark } from './ui/Logo';
 export { default as FormActions } from './ui/FormActions';
 export { default as Loading } from './ui/Loading';
 export { default as Modal } from './ui/Modal';
