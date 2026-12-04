@@ -14,6 +14,14 @@ export { default as Loading } from './ui/Loading';
 export { default as Modal } from './ui/Modal';
 export { default as PageHeader } from './ui/PageHeader';
 export { default as SearchInput } from './ui/SearchInput';
+export { default as CourseIcon } from './ui/CourseIcon';
+export { DietIcon, AllergenIcon } from './ui/TagIcons';
+export { default as SpiceMeter } from './ui/SpiceMeter';
+export { default as Avatar, AvatarGroup } from './ui/Avatar';
+export { default as ProgressBar } from './ui/ProgressBar';
+export { default as Timeline } from './ui/Timeline';
+export { default as StatTile, StatGrid } from './ui/StatTile';
+export { default as IconText } from './ui/IconText';
 
 // Layout
 export { default as Layout } from './layout/Layout';
