@@ -171,27 +171,58 @@ router.get('/tags', async (_req, res) => {
   res.json(rows);
 });
 
+// Ingredients with the allergens they carry, as allergen tag ids (the same ids as /api/tags),
+// so the dish form can show a dish's allergens as soon as its ingredients are picked.
+const INGREDIENT_SELECT = `
+  SELECT i.ingredient_id AS id,
+         i.ingredient_name AS name,
+         ARRAY(SELECT $1::int + a.allergen_id FROM ingredient_can_be_allergen a
+                WHERE a.ingredient_id = i.ingredient_id ORDER BY a.allergen_id) AS "allergenIds"
+    FROM ingredient i`;
+
+// GET /api/ingredients -> [{ id, name, allergenIds }]
 router.get('/ingredients', async (_req, res) => {
-  const { rows } = await query('SELECT ingredient_id AS id, ingredient_name AS name FROM ingredient ORDER BY ingredient_name');
+  const { rows } = await query(`${INGREDIENT_SELECT} ORDER BY i.ingredient_name`, [ALLERGEN_OFFSET]);
   res.json(rows);
 });
 
-// POST /api/ingredients { name } -> returns the existing ingredient if the name matches (any case).
+// POST /api/ingredients { name, allergenIds? } -> creates the ingredient with the allergens it carries.
+// If the name already exists (any case), returns that ingredient unchanged.
 router.post('/ingredients', async (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   if (name.length > 100) return res.status(400).json({ error: 'Name must be 100 characters or fewer.' });
+  const allergenIds = toIdList(req.body?.allergenIds);
+  if (!allergenIds || allergenIds.some((id) => id <= ALLERGEN_OFFSET)) {
+    return res.status(400).json({ error: 'allergenIds must be allergen tag ids.' });
+  }
 
-  const existing = await query('SELECT ingredient_id AS id, ingredient_name AS name FROM ingredient WHERE lower(ingredient_name) = lower($1)', [name]);
+  const existing = await query(`${INGREDIENT_SELECT} WHERE lower(i.ingredient_name) = lower($2)`, [ALLERGEN_OFFSET, name]);
   if (existing.rows[0]) return res.json(existing.rows[0]);
 
-  const { rows } = await query(
-    `INSERT INTO ingredient (ingredient_name) VALUES ($1)
-     ON CONFLICT (ingredient_name) DO UPDATE SET ingredient_name = EXCLUDED.ingredient_name
-     RETURNING ingredient_id AS id, ingredient_name AS name`,
-    [name],
-  );
-  res.status(201).json(rows[0]);
+  try {
+    const created = await transaction(async (client) => {
+      const { rows } = await client.query(
+        'INSERT INTO ingredient (ingredient_name) VALUES ($1) RETURNING ingredient_id',
+        [name],
+      );
+      const id = rows[0].ingredient_id;
+      await client.query(
+        'INSERT INTO ingredient_can_be_allergen (ingredient_id, allergen_id) SELECT $1, unnest($2::int[])',
+        [id, allergenIds.map((tagId) => tagId - ALLERGEN_OFFSET)],
+      );
+      return (await client.query(`${INGREDIENT_SELECT} WHERE i.ingredient_id = $2`, [ALLERGEN_OFFSET, id])).rows[0];
+    });
+    res.status(201).json(created);
+  } catch (err) {
+    if (err.code === FK_VIOLATION) return res.status(400).json({ error: 'Unknown allergen id.' });
+    // Someone added the same name a moment ago: return theirs.
+    if (err.code === UNIQUE_VIOLATION) {
+      const again = await query(`${INGREDIENT_SELECT} WHERE lower(i.ingredient_name) = lower($2)`, [ALLERGEN_OFFSET, name]);
+      return res.json(again.rows[0]);
+    }
+    throw err;
+  }
 });
 
 export default router;
