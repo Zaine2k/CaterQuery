@@ -1,0 +1,111 @@
+/* Public QR menu (/menu/:token): CaterQuery "Evening" theme.
+   Scoped to .qr-menu so no other page changes. The shared menu components already
+   read the CSS variables below, so overriding them here restyles them on this page only. */
+
+.qr-menu {
+  --bg: #131716;
+  --surface: #1c2220;
+  --text: #f2eee6;
+  --muted: #9aa39d;
+  --border: #2e3733;
+  --border-strong: #6e7973;
+  --accent: #7ea38a;
+  --accent-soft: #22302a;
+  --on-accent: #131716;
+  --warn: #e0b062;
+  --warn-soft: #2e2616;
+  --danger: #e8b4aa;
+  --radius: 4px;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+  font-family: Barlow, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Header: event name, a short sage rule (from the wordmark), date and venue */
+.qr-menu .menu-head { justify-items: center; gap: 0.5rem; padding: 1.5rem 0 0.5rem; }
+.qr-menu .menu-head h1 {
+  font-family: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.75rem, 10vw, 3.75rem); line-height: 1; font-weight: 700;
+}
+.qr-menu .menu-head .muted { font-size: 1.15rem; line-height: 1.4; color: var(--text); opacity: 0.8; }
+.qr-menu .menu-rule { width: 64px; height: 2px; border: 0; margin: 0; background: var(--accent); }
+
+/* Filters: small square-ish chips */
+.qr-menu .chip {
+  border-radius: 4px; min-height: 32px; padding: 0 0.65rem; font-size: 0.8rem;
+  border-color: var(--border-strong); background: transparent; color: var(--text);
+}
+.qr-menu .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.qr-menu .chip.allergen.on { background: var(--warn); border-color: var(--warn); color: var(--on-accent); }
+.qr-menu .chip-row .label { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; font-size: 0.75rem; }
+
+/* PC: each filter row wraps to fit the screen width, no sideways scrolling */
+.qr-menu .chip-row { flex-wrap: wrap; }
+
+/* Phone: each filter row is one line that scrolls left and right, edge to edge */
+@media (max-width: 640px) {
+  .qr-menu .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: -1rem;          /* run to the screen edges (main has 1rem side padding) */
+    padding: 2px 1rem;             /* keeps focus rings from being clipped */
+    scroll-padding-inline: 1rem;
+  }
+  .qr-menu .chip-row::-webkit-scrollbar { display: none; }
+  .qr-menu .chip-row > * { flex-shrink: 0; white-space: nowrap; }
+  .qr-menu .chip-row .label { min-width: auto; }
+  /* Grid items default to min-width: auto, which would let a one-line row widen the page
+     instead of scrolling. */
+  .qr-menu .filter, .qr-menu .filter > .chip-row { min-width: 0; }
+}
+
+/* Course sections: Appetizers, Mains, Sides, Desserts, Drinks */
+.qr-menu .course { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+.qr-menu .course h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; font-weight: 700; line-height: 1.1;
+  padding-bottom: 0.35rem; border-bottom: 1px solid var(--border);
+}
+
+/* Dishes: one column of cards, all the same size: text on the left, photo filling the right edge */
+.qr-menu .grid { grid-template-columns: 1fr; gap: 0.75rem; }
+.qr-menu .dish-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
+.qr-menu .dish-card:hover { border-color: var(--border-strong); }
+.qr-menu .dish-main:focus-visible { outline-offset: -2px; } /* the card clips anything outside */
+.qr-menu .dish-main { grid-template-columns: minmax(0, 1fr) 112px; gap: 0; padding: 0; height: 136px; }
+.qr-menu .dish-main .photo { order: 2; width: 100%; height: 100%; border-radius: 0; }
+/* Name on top, description (two lines at most) in the middle, tags pinned to the bottom */
+.qr-menu .dish-body {
+  padding: 0.85rem 1rem; gap: 0.3rem; min-width: 0; overflow: hidden;
+  grid-template-rows: auto 1fr auto; align-content: stretch;
+}
+.qr-menu .dish-body strong {
+  font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.qr-menu .dish-body .muted { font-size: 0.9rem; line-height: 1.4; }
+/* Diet and allergen tags stay on one line and scroll left and right when they overflow */
+.qr-menu .dish-body .badges {
+  grid-row: 3; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: none; margin-right: -1rem; padding-right: 1rem;
+}
+.qr-menu .dish-body .badges::-webkit-scrollbar { display: none; }
+.qr-menu .dish-body .badge { flex-shrink: 0; white-space: nowrap; }
+.qr-menu .photo.placeholder {
+  font-family: 'Cormorant SC', Georgia, serif; font-size: 2.5rem;
+  background: var(--accent-soft); color: var(--accent);
+}
+.qr-menu .badge { border-radius: 3px; font-size: 0.75rem; }
+
+/* Dish popup */
+.qr-menu .backdrop { background: rgb(0 0 0 / 0.65); }
+.qr-menu .modal { background: var(--surface); border-radius: 6px; border: 1px solid var(--border); }
+.qr-menu .modal .photo { width: 100%; height: 180px; }
+.qr-menu .modal h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; font-weight: 700; padding-right: 2.5rem; }
+.qr-menu .close {
+  top: 0.25rem; right: 0.25rem; width: 44px; height: 44px; border-radius: 4px; color: var(--text);
+}
+.qr-menu .facts dt { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; font-weight: 600; }
