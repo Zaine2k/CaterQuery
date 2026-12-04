@@ -1,6 +1,6 @@
 # CaterQuery
 
-A mobile-friendly web app that gives a catering business one place to manage its events, dishes and menus. Each dish profile (ingredients, allergens, dietary tags) is entered once and reused across events, and every event gets a QR code that opens its menu.
+A mobile-friendly menu-building and catering tool for a catering company. It gives the business one place to manage its events, dishes and menus. Each dish profile (ingredients, allergens, dietary tags) is entered once and reused across events, and every event gets a QR code that opens its menu. Guests scan the code to read the menu, then tell a waiter what they want: nothing is ordered through the app.
 
 CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
@@ -41,7 +41,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 - [ ] Admin: review client bookings, approve or reject them, update booking and event statuses
 - [ ] Admin: create and edit events, assign staff, view clients and payments, view upcoming and completed events
-- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens, incoming food requests
+- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens
 - [ ] Report: screenshots and description of these pages, plus the section describing the different users of the system
 
 #### Kearmouy: public menu and final report
@@ -106,6 +106,7 @@ Public menu progress (branch `kearmouy`):
 - **Admin**: create and edit dishes, events and menus; assign staff.
 - **Staff**: read-only access to events, menus and dish details.
 - **Client**: view their own event's menu, including through the event's QR code.
+- **Guest** (no account): scans the event's QR code to read the menu, then orders from a waiter.
 
 ## Tech stack
 
@@ -176,7 +177,7 @@ The API checks the role on every request, not just the pages:
 | Role | Can do |
 | --- | --- |
 | Admin | Everything |
-| Staff | Read events, menus, dishes, the staff list and food requests. No changes, no payments, no client list |
+| Staff | Read events, menus, dishes and the staff list. No changes, no payments, no client list |
 | Client | Request an event, cancel a request that is still pending, pay towards an approved booking, and read their own events and payments. Nothing belonging to another client |
 | Not signed in | Log in, sign up, and open a QR menu link |
 

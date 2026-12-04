@@ -4,7 +4,7 @@ PostgreSQL 14 or newer. Three files, loaded in this order:
 
 | File | What it holds |
 | --- | --- |
-| `schema.sql` | The 20 tables. Running it drops and rebuilds everything. |
+| `schema.sql` | The 19 tables. Running it drops and rebuilds everything. |
 | `procedures.sql` | Views, stored procedures, functions and triggers. |
 | `seed.sql` | Demo data. Empties the tables first, so it can be run again any time. |
 
@@ -12,10 +12,10 @@ PostgreSQL 14 or newer. Three files, loaded in this order:
 npm run db:reset    # schema + procedures + seed (use this the first time)
 npm run db:schema   # schema + procedures, no data
 npm run db:seed     # reload the demo data only
-npm run db:migrate  # add newer columns to a database that already exists, keeping its data
+npm run db:migrate  # bring a database that already exists up to date, keeping its data
 ```
 
-`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table. So far: the `course` column on `dish`, and photos for the demo dishes.
+`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which keep the app's data: they never empty a table in use. So far: the `course` column on `dish`, photos for the demo dishes, and removing the unused `food_request` table and `submit_food_request` function (guests now order from a waiter, not in the app).
 
 Dish photos are links stored in `dish.photo`. The demo dishes use freely licensed images from Wikimedia Commons. On the dish form, **Find a photo** searches Wikipedia for the dish name and fills in the first photo it finds, and a dish saved with no photo gets one the same way.
 
@@ -50,7 +50,6 @@ Functions return a value, so call them with `SELECT`. Procedures do not, so call
 | `assign_staff_to_event(staff_id, event_id)` | `CALL` | Assigns staff, and refuses if they are already working another event at that time |
 | `set_menu_dishes(event_id, dish_ids)` | `CALL` | Replaces the event's menu with exactly these dishes |
 | `get_public_menu(qr_token)` | `SELECT *` | The dishes behind a QR code |
-| `submit_food_request(qr_token, dish_id, quantity, note, client_id)` | `SELECT` | Guest or client asks staff for a dish. Returns `request_id` |
 | `record_credit_card_payment(booking_id, amount, card_number, expiration_date, cvv, holder)` | `SELECT` | Writes the payment and its credit card row together |
 | `record_apple_pay_payment(booking_id, amount, device_account_number, last_four)` | `SELECT` | Writes the payment and its Apple Pay row together |
 | `complete_past_events()` | `CALL` | Marks confirmed events whose date has passed as completed |
@@ -111,5 +110,4 @@ Building the app showed a few places where the model had to change. These need t
 6. **Dish** no longer holds `EventID` and `MenuID`. A dish tied to one menu could not be reused. `menu_includes_dish` is keyed by (`menu_id`, `event_id`, `dish_id`) and `dish_contains_ingredient` by (`dish_id`, `ingredient_id`).
 7. **Dietary Category** no longer holds `EventID` and `MenuID`. Categories are attached to dishes (`dish_has_dietary_category`).
 8. **Menu** has a `qr_token` column, which the QR code points to.
-9. **Food Request** is a new table for requests sent from an event menu.
-10. **Dish** has a `course` column (appetizer, main, side, dessert or drink), so a menu can be grouped by course.
+9. **Dish** has a `course` column (appetizer, main, side, dessert or drink), so a menu can be grouped by course.

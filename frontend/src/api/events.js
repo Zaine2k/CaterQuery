@@ -17,6 +17,4 @@ export const eventsApi = {
   setEventStatus: (id, status) => http('PATCH', `/events/${id}/status`, { status }),
   staff: () => http('GET', '/staff'),
   clients: () => http('GET', '/clients'),
-  eventPayments: (id) => http('GET', `/events/${id}/payments`),
-  eventRequests: (id) => http('GET', `/events/${id}/requests`),
-};
+  eventPayments: (id) => http('GET', `/events/${id}/payments`),};
