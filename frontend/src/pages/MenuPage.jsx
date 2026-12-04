@@ -80,18 +80,26 @@ function MenuFilters({ tags, value, onChange }) {
   );
 }
 
-// Filters, then one section per course. Tapping a dish opens its details.
-function CourseMenu({ dishes, tags, ingredients }) {
+// The loaded menu: filters, the event header, then one section per course. Tapping a dish
+// opens its details. All three are siblings so MenuPage.css can place them per screen size:
+// on phones the filter bar sits above the event title, on wider screens beside the dishes.
+function CourseMenu({ event, dishes, tags, ingredients }) {
   const [filter, setFilter] = useState({ diet: [], free: [] });
   const [open, setOpen] = useState(null);
-  if (!dishes.length) return <EmptyState>No dishes on this menu yet.</EmptyState>;
 
   const groups = groupByCourse(filterDishes(dishes, filter));
   return (
     <div className="menu-body">
-      <MenuFilters tags={tags} value={filter} onChange={setFilter} />
+      {dishes.length > 0 && <MenuFilters tags={tags} value={filter} onChange={setFilter} />}
+      <header className="menu-head">
+        <h1>{event.name}</h1>
+        <hr className="menu-rule" />
+        <p className="muted">{formatDate(event.date)}{event.venue && ` · ${event.venue}`}</p>
+      </header>
       <div className="menu-courses">
-        {groups.length ? (
+        {!dishes.length ? (
+          <EmptyState>No dishes on this menu yet.</EmptyState>
+        ) : groups.length ? (
           groups.map((g) => (
             <section key={g.key} className="course" aria-labelledby={`course-${g.key}`}>
               <h2 id={`course-${g.key}`}>{g.label}</h2>
@@ -139,14 +147,7 @@ export default function MenuPage() {
         ) : data === null ? (
           <p>This menu link isn't valid.</p>
         ) : (
-          <>
-            <header className="menu-head">
-              <h1>{data.event.name}</h1>
-              <hr className="menu-rule" />
-              <p className="muted">{formatDate(data.event.date)}{data.event.venue && ` · ${data.event.venue}`}</p>
-            </header>
-            <CourseMenu dishes={data.dishes} tags={data.tags} ingredients={data.ingredients} />
-          </>
+          <CourseMenu event={data.event} dishes={data.dishes} tags={data.tags} ingredients={data.ingredients} />
         )}
       </main>
     </div>
