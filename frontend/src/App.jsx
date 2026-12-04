@@ -7,6 +7,7 @@ import EventDetail from './pages/EventDetail';
 import EventForm from './pages/EventForm';
 import DishList from './pages/DishList';
 import DishForm from './pages/DishForm';
+import ClientList from './pages/ClientList';
 import MenuPage from './pages/MenuPage';
 
 const admin = (el) => <RequireAuth roles={['admin']}>{el}</RequireAuth>;
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/dishes" element={admin(<DishList />)} />
         <Route path="/dishes/new" element={admin(<DishForm />)} />
         <Route path="/dishes/:id/edit" element={admin(<DishForm />)} />
+        <Route path="/clients" element={admin(<ClientList />)} />
       </Route>
 
       <Route path="*" element={<Navigate to="/events" replace />} />

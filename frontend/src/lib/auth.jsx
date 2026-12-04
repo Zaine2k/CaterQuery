@@ -6,7 +6,14 @@ const AuthContext = createContext(null);
 const KEY = 'caterquery-user';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem(KEY) || 'null'));
+  const [user, setUser] = useState(() => {
+    const cached = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (cached && cached.roleId == null) { // stale login from before role ids existed
+      localStorage.removeItem(KEY);
+      return null;
+    }
+    return cached;
+  });
 
   async function login(email, password) {
     const u = await api.login(email, password);

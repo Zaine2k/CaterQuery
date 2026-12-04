@@ -1,31 +1,30 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { useAuth } from '../lib/auth';
 import { toggle } from '../lib/format';
 import { Button, ButtonLink, Card, Chip, ChipGroup, DishBrowser, ErrorText, Field, FormActions, Loading, PageHeader } from '../components';
 
-const EMPTY = { name: '', clientId: '', date: '', venue: '', guestCount: '', dishIds: [], staffIds: [] };
+const EMPTY = { name: '', clientId: '', date: '', venue: '', guestCount: '', startTime: '', endTime: '', dishIds: [], staffIds: [] };
 
 export default function EventForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [form, setForm] = useState(null);
   const [options, setOptions] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([id ? api.event(id) : EMPTY, api.dishes(), api.tags(), api.users()]).then(([event, dishes, tags, users]) => {
-      setForm(event ?? EMPTY);
-      setOptions({
-        dishes,
-        tags,
-        clients: users.filter((u) => u.role === 'client'),
-        staff: users.filter((u) => u.role === 'staff'),
-      });
-    });
+    Promise.all([id ? api.event(id) : EMPTY, api.dishes(), api.tags(), api.staff(), api.clients()]).then(
+      ([event, dishes, tags, staff, clients]) => {
+        setForm(event ? { ...event, startTime: event.startTime ?? '', endTime: event.endTime ?? '' } : EMPTY);
+        setOptions({ dishes, tags, clients, staff });
+      },
+    ).catch((err) => setError(err.message));
   }, [id]);
 
-  if (!form) return <Loading />;
+  if (!form || !options) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
 
   const backTo = id ? `/events/${id}` : '/events';
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -36,7 +35,14 @@ export default function EventForm() {
     e.preventDefault();
     setError('');
     try {
-      const saved = await api.saveEvent({ ...form, clientId: Number(form.clientId), guestCount: Number(form.guestCount) });
+      const saved = await api.saveEvent({
+        ...form,
+        adminId: user.roleId,
+        clientId: Number(form.clientId),
+        guestCount: Number(form.guestCount),
+        startTime: form.startTime || null,
+        endTime: form.endTime || null,
+      });
       navigate(`/events/${saved.id}`);
     } catch (err) {
       setError(err.message);
@@ -59,6 +65,12 @@ export default function EventForm() {
         </Field>
         <Field label="Date">
           <input type="date" value={form.date} onChange={set('date')} required />
+        </Field>
+        <Field label="Start time (optional)">
+          <input type="time" value={form.startTime} onChange={set('startTime')} />
+        </Field>
+        <Field label="End time (optional)">
+          <input type="time" value={form.endTime} onChange={set('endTime')} />
         </Field>
         <Field label="Venue">
           <input value={form.venue} onChange={set('venue')} required />

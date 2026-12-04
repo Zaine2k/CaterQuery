@@ -1,11 +1,11 @@
 // Demo data shaped like db/schema.sql. Every account's password is "password".
 export default {
   users: [
-    { id: 1, email: 'admin@caterquery.test', name: 'Alex Admin', role: 'admin' },
-    { id: 2, email: 'sam@caterquery.test', name: 'Sam Rivera', role: 'staff' },
-    { id: 3, email: 'jordan@caterquery.test', name: 'Jordan Lee', role: 'staff' },
-    { id: 4, email: 'client@caterquery.test', name: 'Morgan Patel', role: 'client' },
-    { id: 5, email: 'casey@caterquery.test', name: 'Casey Nguyen', role: 'client' },
+    { id: 1, email: 'admin@caterquery.test', roleId: 1, name: 'Alex Admin', role: 'admin' },
+    { id: 2, email: 'sam@caterquery.test', roleId: 1, name: 'Sam Rivera', role: 'staff' },
+    { id: 3, email: 'jordan@caterquery.test', roleId: 2, name: 'Jordan Lee', role: 'staff' },
+    { id: 4, email: 'client@caterquery.test', roleId: 1, name: 'Morgan Patel', role: 'client' },
+    { id: 5, email: 'casey@caterquery.test', roleId: 2, name: 'Casey Nguyen', role: 'client' },
   ],
   tags: [
     { id: 1, name: 'Halal', kind: 'diet' },
