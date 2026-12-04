@@ -14,23 +14,9 @@ const COURSES = [
   ['drink', 'Drinks'],
 ];
 
-// TEMPORARY: the database has no course for a dish yet (a `course` column on `dish` has
-// been requested from Divakar). Until the API sends dish.course, it comes from this map by
-// dish name. Delete the map once the column exists.
-const TEMP_COURSE_BY_NAME = {
-  'Garden Salad': 'appetizer',
-  'Garlic Butter Shrimp': 'appetizer',
-  'Hummus Platter': 'appetizer',
-  'Beef Stew': 'main',
-  'Chicken Biryani': 'main',
-  'Teriyaki Tofu Bowl': 'main',
-  'Mashed Potatoes': 'side',
-  'Almond Cake': 'dessert',
-};
-
 // 'Mains', 'main', 'MAIN' -> 'main'
 const courseOf = (dish) =>
-  String(dish.course ?? TEMP_COURSE_BY_NAME[dish.name] ?? '').trim().toLowerCase().replace(/s$/, '');
+  String(dish.course ?? '').trim().toLowerCase().replace(/s$/, '');
 
 // Dishes grouped by course, each group in alphabetical order. Dishes with no known course
 // go last, under "Other" (or "Menu" if no dish has a course).
