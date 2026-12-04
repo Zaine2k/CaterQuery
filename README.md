@@ -41,7 +41,7 @@ CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
 - [ ] Admin: review client bookings, approve or reject them, update booking and event statuses
 - [ ] Admin: create and edit events, assign staff, view clients and payments, view upcoming and completed events
-- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens, incoming food requests
+- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens
 - [ ] Report: screenshots and description of these pages, plus the section describing the different users of the system
 
 #### Kearmouy: public menu and final report
@@ -176,7 +176,7 @@ The API checks the role on every request, not just the pages:
 | Role | Can do |
 | --- | --- |
 | Admin | Everything |
-| Staff | Read events, menus, dishes, the staff list and food requests. No changes, no payments, no client list |
+| Staff | Read events, menus, dishes and the staff list. No changes, no payments, no client list |
 | Client | Request an event, cancel a request that is still pending, pay towards an approved booking, and read their own events and payments. Nothing belonging to another client |
 | Not signed in | Log in, sign up, and open a QR menu link |
 
