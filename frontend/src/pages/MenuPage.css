@@ -13,27 +13,52 @@
 .qr-menu .menu-head .muted { font-size: 1.15rem; line-height: 1.4; color: var(--text); opacity: 0.8; }
 .qr-menu .menu-rule { width: 64px; height: 2px; border: 0; margin: 0; background: var(--accent); }
 
-/* Layout. Phones, top to bottom: filter bar, event header, courses.
+/* Layout. Phones, top to bottom: filter bar, event header, "EVENT MENU", courses.
    minmax(0, 1fr) keeps the page as wide as the screen; otherwise the column grows to fit the whole bar. */
 .qr-menu .menu-page { grid-template-columns: minmax(0, 1fr); }
 .qr-menu .menu-body {
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'filters' 'head' 'courses';
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'filters' 'head' 'label' 'courses';
   min-width: 0;
 }
 /* --course-gap: the space above every course heading after the first, the same for each */
 .qr-menu .menu-courses { grid-area: courses; --course-gap: 2.25rem; display: grid; gap: var(--course-gap); min-width: 0; }
 
+/* "EVENT MENU": a muted label centered over the courses, closer to the first one than the
+   usual space between courses, with a line above it separating the event info from the menu */
+.qr-menu .menu-label {
+  grid-area: label; margin: 0 0 1rem; padding-top: 2rem; text-align: center;
+  border-top: 1px solid var(--border); /* same as the line under the filter bar */
+  font-family: var(--font-display); /* same font as the event title */
+  font-size: 1.6rem; /* same size as the course headings */
+  font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+}
+
 /* Filters. Phones: one bar right under the CaterQuery bar that slides sideways and sticks to the
    top of the screen while scrolling, edge to edge (the negative margins undo main's padding).
    Each tag is a text button, underlined when on. Diet and Free from each start with a label,
-   with a divider between. */
+   with a divider between. A tab hangs under the middle of the bar; tapping it opens the bar
+   into a list of every tag (.expanded), and tapping it again folds it back. */
 .qr-menu .menu-filters {
   grid-area: filters; position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; margin: -1.25rem -1rem 0; padding-inline: 1rem;
+  margin: -1.25rem -1rem 0;
   background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.qr-menu .menu-filters-list {
+  display: flex; align-items: center; padding-inline: 1rem;
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
-.qr-menu .menu-filters::-webkit-scrollbar { display: none; }
+.qr-menu .menu-filters-list::-webkit-scrollbar { display: none; }
+.qr-menu .filter-toggle {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  display: grid; place-items: center; width: 56px; height: 24px; padding: 0 0 2px;
+  background: var(--bg); color: var(--muted); cursor: pointer;
+  border: 1px solid var(--border); border-top: 0; border-radius: 0 0 28px 28px;
+}
+.qr-menu .filter-toggle:hover { color: var(--text); }
+.qr-menu .filter-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qr-menu .filter-toggle svg { transition: transform 0.2s ease; }
+.qr-menu .menu-filters.expanded .filter-toggle svg { transform: rotate(180deg); }
+
 .qr-menu .filter-set { display: flex; align-items: center; flex-shrink: 0; }
 .qr-menu .filter-set + .filter-set {
   margin-left: 0.75rem; padding-left: 0.9rem; border-left: 1px solid var(--border-strong);
@@ -56,19 +81,38 @@
 .qr-menu .free .filter-item[aria-pressed='true'] { color: var(--warn); border-bottom-color: var(--warn); }
 .qr-menu .filter-clear { color: var(--accent); flex-shrink: 0; margin-left: 0.5rem; }
 
-/* Wider screens: the event header across the top, then the filters as a column on the left of
-   the dishes that stays in view. Header space: main's 1.25rem top padding plus 2.25rem above. */
+/* Phones, opened: one tag per row, Diet then Free from, scrolling if taller than the screen */
+@media (max-width: 899px) {
+  .qr-menu .menu-filters.expanded .menu-filters-list {
+    flex-direction: column; align-items: stretch; padding: 0.5rem 1.25rem 1rem;
+    max-height: calc(100vh - 5rem); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .qr-menu .menu-filters.expanded .filter-set { flex-direction: column; align-items: flex-start; }
+  .qr-menu .menu-filters.expanded .filter-set + .filter-set {
+    margin: 0.75rem 0 0; padding: 0.75rem 0 0; border-left: 0; border-top: 1px solid var(--border);
+    align-self: stretch;
+  }
+  .qr-menu .menu-filters.expanded .filter-set-label { margin: 0.5rem 0 0.25rem; }
+  .qr-menu .menu-filters.expanded .filter-item { font-size: 1.05rem; padding: 0.75rem 0 0.5rem; }
+  .qr-menu .menu-filters.expanded .filter-clear { align-self: flex-start; margin: 0.5rem 0 0; padding-inline: 0; }
+}
+
+/* Wider screens: the event header across the top, then the divider and "EVENT MENU" centered
+   across both columns, then the filters as a column on the left of the dishes that stays in
+   view, its top level with the first course heading.
+   Header space: main's 1.25rem top padding plus 2.25rem above. */
 @media (min-width: 900px) {
   .qr-menu .menu-page { max-width: 1040px; }
   .qr-menu .menu-body {
-    grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: 'head head' 'filters courses';
+    grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: 'head head' 'label label' 'filters courses';
     column-gap: 2.5rem; align-items: start;
   }
   .qr-menu .menu-head { padding-top: 2.25rem; }
-  .qr-menu .menu-filters {
-    top: 1rem; flex-direction: column; align-items: stretch; gap: 1.25rem;
-    margin: 0; padding: 0; border: 0; background: none; overflow: visible;
+  .qr-menu .menu-filters { top: 1rem; margin: 0; border: 0; background: none; }
+  .qr-menu .menu-filters-list {
+    flex-direction: column; align-items: stretch; gap: 1.25rem; padding: 0; overflow: visible;
   }
+  .qr-menu .filter-toggle { display: none; }
   .qr-menu .filter-set { flex-direction: column; align-items: stretch; }
   .qr-menu .filter-set + .filter-set {
     margin-left: 0; padding-left: 0; border-left: 0; padding-top: 1.25rem; border-top: 1px solid var(--border);

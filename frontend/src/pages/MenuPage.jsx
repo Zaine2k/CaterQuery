@@ -50,38 +50,54 @@ function FilterSet({ id, label, kind, options, value, onChange }) {
 }
 
 // Diet and Free from filters. On phones a bar that slides sideways and sticks to the top of
-// the screen; on wider screens a column to the left of the dishes (see MenuPage.css).
+// the screen, with a tab under it that opens the bar into a list of every tag; on wider screens
+// a column to the left of the dishes, and the tab is hidden (see MenuPage.css).
 function MenuFilters({ tags, value, onChange }) {
+  const [expanded, setExpanded] = useState(false);
   const active = value.diet.length + value.free.length > 0;
   return (
-    <aside className="menu-filters" aria-label="Filter dishes">
-      <FilterSet
-        id="filter-diet"
-        label="Diet"
-        kind="diet"
-        options={tags.filter((t) => t.kind === 'diet')}
-        value={value.diet}
-        onChange={(diet) => onChange({ ...value, diet })}
-      />
-      <FilterSet
-        id="filter-free"
-        label="Free from"
-        kind="free"
-        options={tags.filter((t) => t.kind === 'allergen')}
-        value={value.free}
-        onChange={(free) => onChange({ ...value, free })}
-      />
-      {active && (
-        <button type="button" className="filter-clear" onClick={() => onChange({ ...value, diet: [], free: [] })}>
-          Clear
-        </button>
-      )}
+    <aside className={`menu-filters${expanded ? ' expanded' : ''}`} aria-label="Filter dishes">
+      <div className="menu-filters-list" id="menu-filters-list">
+        <FilterSet
+          id="filter-diet"
+          label="Diet"
+          kind="diet"
+          options={tags.filter((t) => t.kind === 'diet')}
+          value={value.diet}
+          onChange={(diet) => onChange({ ...value, diet })}
+        />
+        <FilterSet
+          id="filter-free"
+          label="Free from"
+          kind="free"
+          options={tags.filter((t) => t.kind === 'allergen')}
+          value={value.free}
+          onChange={(free) => onChange({ ...value, free })}
+        />
+        {active && (
+          <button type="button" className="filter-clear" onClick={() => onChange({ ...value, diet: [], free: [] })}>
+            Clear
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        className="filter-toggle"
+        aria-expanded={expanded}
+        aria-controls="menu-filters-list"
+        aria-label={expanded ? 'Show filters in one row' : 'Show all filters'}
+        onClick={() => setExpanded((e) => !e)}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     </aside>
   );
 }
 
 // The loaded menu: filters, the event header, then one section per course. Tapping a dish
-// opens its details. All three are siblings so MenuPage.css can place them per screen size:
+// opens its details. These are siblings so MenuPage.css can place them per screen size:
 // on phones the filter bar sits above the event title, on wider screens beside the dishes.
 function CourseMenu({ event, dishes, tags, ingredients }) {
   const [filter, setFilter] = useState({ diet: [], free: [] });
@@ -96,6 +112,7 @@ function CourseMenu({ event, dishes, tags, ingredients }) {
         <hr className="menu-rule" />
         <p className="muted">{formatDate(event.date)}{event.venue && ` · ${event.venue}`}</p>
       </header>
+      <p className="menu-label">Event menu</p>
       <div className="menu-courses">
         {!dishes.length ? (
           <EmptyState>No dishes on this menu yet.</EmptyState>
