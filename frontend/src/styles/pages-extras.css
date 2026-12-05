@@ -30,7 +30,7 @@
 .dish-title { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
 .dish-title strong { min-width: 0; }
 .dish-title svg { flex-shrink: 0; }
-.dish-body.has-meta { grid-template-rows: auto auto 1fr auto; gap: 0.2rem; }
+.dish-body.has-meta { grid-template-rows: auto auto auto minmax(0, 1fr); gap: 0.2rem; }
 .dish-body.has-meta .clamp { -webkit-line-clamp: 1; line-clamp: 1; }
 .dish-body.has-meta .badges { grid-row: 4; }
 .dish-meta { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
