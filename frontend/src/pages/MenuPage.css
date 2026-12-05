@@ -48,6 +48,19 @@
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .qr-menu .menu-filters-list::-webkit-scrollbar { display: none; }
+/* Arrows at the ends of the bar, each shown only while tags are hidden past that end. The
+   bar's colour fades in behind them so the tags they cover slide out of sight under them. */
+.qr-menu .filter-scroll {
+  position: absolute; top: 0; bottom: 0; z-index: 1; width: 3rem;
+  display: flex; align-items: center; padding: 0 0.5rem; border: 0;
+  color: var(--muted); cursor: pointer; /* same as the tags */
+}
+.qr-menu .filter-scroll.left {
+  left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--bg) 55%, transparent);
+}
+.qr-menu .filter-scroll.right {
+  right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--bg) 55%, transparent);
+}
 .qr-menu .filter-toggle {
   position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
   display: grid; place-items: center; width: 56px; height: 24px; padding: 0 0 2px;
@@ -112,7 +125,8 @@
   .qr-menu .menu-filters-list {
     flex-direction: column; align-items: stretch; gap: 1.25rem; padding: 0; overflow: visible;
   }
-  .qr-menu .filter-toggle { display: none; }
+  .qr-menu .filter-toggle,
+  .qr-menu .filter-scroll { display: none; }
   .qr-menu .filter-set { flex-direction: column; align-items: stretch; }
   .qr-menu .filter-set + .filter-set {
     margin-left: 0; padding-left: 0; border-left: 0; padding-top: 1.25rem; border-top: 1px solid var(--border);
