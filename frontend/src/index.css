@@ -36,9 +36,12 @@ a { color: var(--accent); }
 
 main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; gap: 1rem; }
 
-/* Top bar */
+/* Top bar. min-height is one row of nav links (0.4rem padding above and below, 1.45 line
+   height) plus the bar's own padding and border, so the guest menu's bar, which has only
+   the logo, is as tall as the signed-in one. */
 .topbar {
   display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  min-height: calc(0.8rem + 1.45rem + 1.2rem + 1px);
   padding: 0.6rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .brand {
