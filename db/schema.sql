@@ -139,7 +139,11 @@ CREATE TABLE dish (
     description  TEXT,
     photo        TEXT,                    -- URL of the dish photo
     course       VARCHAR(10) NOT NULL DEFAULT 'MAIN'   -- where the dish sits in a meal
-                 CHECK (course IN ('APPETIZER', 'MAIN', 'SIDE', 'DESSERT', 'DRINK'))
+                 CHECK (course IN ('APPETIZER', 'MAIN', 'SIDE', 'DESSERT', 'DRINK')),
+    price_per_guest NUMERIC(8, 2)         -- CAD per guest; NULL = price on request
+                 CHECK (price_per_guest >= 0),
+    spice_level  SMALLINT NOT NULL DEFAULT 0   -- 0 not spicy, 1 mild, 2 medium, 3 hot
+                 CHECK (spice_level BETWEEN 0 AND 3)
 );
 
 CREATE TABLE ingredient (

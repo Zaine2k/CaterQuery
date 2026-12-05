@@ -37,7 +37,10 @@ router.get('/:token', async (req, res) => {
   // Stored procedure: the dishes on the menu behind this QR token.
   const menu = await query('SELECT dish_id FROM get_public_menu($1)', [token]);
   const ids = menu.rows.map((r) => r.dish_id);
-  const dishes = ids.length ? await getDishes({ query }, { ids }) : [];
+  // Guests see spiceLevel but never the price: strip pricePerGuest here, whatever getDishes returns.
+  const dishes = ids.length
+    ? (await getDishes({ query }, { ids })).map(({ pricePerGuest, ...dish }) => dish)
+    : [];
 
   const [tags, ingredients] = await Promise.all([
     query('SELECT tag_id AS id, name, kind FROM tag_list ORDER BY kind, name'),

@@ -1,7 +1,11 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { CalendarDays, CreditCard, UtensilsCrossed, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { Button } from '../ui/Button';
 import LogoMark from '../ui/Logo';
+import '../../styles/pages-extras.css';
+
+const icon = (Icon) => <Icon size={16} aria-hidden="true" focusable="false" />;
 
 // Signed-in shell: top bar with role-based nav, then the current page.
 export default function Layout() {
@@ -14,10 +18,10 @@ export default function Layout() {
           <span className="brand-word">Cater<span>Query</span></span>
         </Link>
         <nav>
-          <NavLink to="/events">Events</NavLink>
-          {user.role === 'admin' && <NavLink to="/dishes">Dishes</NavLink>}
-          {user.role === 'admin' && <NavLink to="/clients">Clients</NavLink>}
-          {user.role === 'client' && <NavLink to="/payments">Payments</NavLink>}
+          <NavLink to="/events">{icon(CalendarDays)}Events</NavLink>
+          {user.role === 'admin' && <NavLink to="/dishes">{icon(UtensilsCrossed)}Dishes</NavLink>}
+          {user.role === 'admin' && <NavLink to="/clients">{icon(Users)}Clients</NavLink>}
+          {user.role === 'client' && <NavLink to="/payments">{icon(CreditCard)}Payments</NavLink>}
         </nav>
         <div className="user">
           <span className="muted">{user.name} · {user.role}</span>
