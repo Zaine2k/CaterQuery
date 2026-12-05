@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { findDishPhoto } from '../lib/photoSearch';
 import {
   Button, ButtonLink, Card, Chip, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, SpiceMeter, TagBadges,
 } from '../components';
@@ -20,6 +21,8 @@ export default function DishForm() {
   const [newIngredient, setNewIngredient] = useState({ name: '', allergenIds: [] });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [photoNote, setPhotoNote] = useState('');
+  const [finding, setFinding] = useState(false);
 
   useEffect(() => {
     Promise.all([id ? api.dish(id) : EMPTY, api.tags(), api.ingredients()])
@@ -56,13 +59,26 @@ export default function DishForm() {
     }
   }
 
+  // Looks up a photo for the dish name and puts its link in the Photo URL field.
+  async function findPhoto() {
+    if (!form.name.trim()) return setPhotoNote('Enter the dish name first.');
+    setFinding(true);
+    setPhotoNote('');
+    const url = await findDishPhoto(form.name);
+    setFinding(false);
+    if (url) setForm((f) => ({ ...f, photoUrl: url }));
+    else setPhotoNote('No photo found for that name. Paste a link instead.');
+  }
+
   async function save(e) {
     e.preventDefault();
     setError('');
     setSaving(true);
     try {
+      // A dish saved without a photo gets the first one found for its name.
+      const photoUrl = form.photoUrl.trim() || (await findDishPhoto(form.name)) || '';
       const price = form.pricePerGuest === '' || form.pricePerGuest == null ? null : Number(form.pricePerGuest);
-      await api.saveDish({ ...form, pricePerGuest: price, spiceLevel: Number(form.spiceLevel) || 0 });
+      await api.saveDish({ ...form, photoUrl, pricePerGuest: price, spiceLevel: Number(form.spiceLevel) || 0 });
       navigate('/dishes');
     } catch (err) {
       setError(err.message);
@@ -94,6 +110,14 @@ export default function DishForm() {
         <Field label="Photo URL" wide>
           <input type="url" value={form.photoUrl} onChange={set('photoUrl')} placeholder="https://" />
         </Field>
+        <div className="chip-row span-2">
+          <Button size="small" onClick={findPhoto} disabled={finding}>{finding ? 'Searching…' : 'Find a photo'}</Button>
+          {form.photoUrl && <Button size="small" onClick={() => setForm({ ...form, photoUrl: '' })}>Remove photo</Button>}
+        </div>
+        <p className="muted span-2">{photoNote || 'Leave it empty and a photo is found for you when you save.'}</p>
+        {form.photoUrl && (
+          <img className="span-2" src={form.photoUrl} alt="" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 'var(--radius)' }} />
+        )}
         <div className="chip-row span-2">
           <span className="label">Course</span>
           {COURSES.map(([value, label]) => (

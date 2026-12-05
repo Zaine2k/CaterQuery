@@ -46,7 +46,7 @@ const EVENT_SELECT = `
                 WHERE mid.event_id = e.event_id ORDER BY mid.dish_id) AS "dishIds",
          m.qr_token::text AS "qrToken",
          -- Money: price_per_guest is read through to_jsonb so this still works before
-         -- db/migrations/002_dish_price_spice.sql has run (estimate is then 0).
+         -- db/migrations/003_dish_price_spice.sql has run (estimate is then 0).
          est.estimate,
          COALESCE(pd.paid, 0)::float8 AS paid,
          GREATEST(est.estimate - COALESCE(pd.paid, 0), 0)::float8 AS balance,
@@ -339,33 +339,6 @@ router.get('/:id/payments', async (req, res) => {
     [id],
   );
   res.json(rows.map((r) => ({ ...r, amount: Number(r.amount) })));
-});
-
-// GET /api/events/:id/requests - food requests for the event, newest first.
-// For admins and staff, and for the client the event belongs to.
-router.get('/:id/requests', async (req, res) => {
-  const id = toId(req.params.id);
-  if (!id) return notFound(res);
-  if (!(await visibleEvent(req.user, id))) return notFound(res);
-
-  const { rows } = await query(
-    `SELECT fr.request_id AS id,
-            fr.dish_id AS "dishId",
-            d.dish_name AS "dishName",
-            fr.quantity,
-            fr.note,
-            fr.requested_at AS "requestedAt",
-            fr.client_id AS "clientId",
-            COALESCE(u.fname || ' ' || u.lname, 'Guest') AS "requesterName"
-       FROM food_request fr
-       JOIN dish d ON d.dish_id = fr.dish_id
-       LEFT JOIN client c ON c.client_id = fr.client_id
-       LEFT JOIN app_user u ON u.user_id = c.user_id
-      WHERE fr.event_id = $1
-      ORDER BY fr.requested_at DESC, fr.request_id DESC`,
-    [id],
-  );
-  res.json(rows);
 });
 
 export default router;

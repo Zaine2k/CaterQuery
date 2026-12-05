@@ -35,7 +35,7 @@ const DISH_COLUMNS = `
   -- Read through to_jsonb so this still works on a database that has not run
   -- db/migrations/001_dish_course.sql yet (course is then null).
   to_jsonb(d)->>'course' AS course,
-  -- Same for price_per_guest / spice_level (db/migrations/002_dish_price_spice.sql).
+  -- Same for price_per_guest / spice_level (db/migrations/003_dish_price_spice.sql).
   -- pricePerGuest is null when the price is on request. Never send it on public routes.
   (to_jsonb(d)->>'price_per_guest')::float8 AS "pricePerGuest",
   COALESCE((to_jsonb(d)->>'spice_level')::int, 0) AS "spiceLevel",
@@ -77,7 +77,7 @@ async function hasCourseColumn() {
   return courseColumn;
 }
 
-// Whether dish.price_per_guest and spice_level exist yet (db/migrations/002_dish_price_spice.sql).
+// Whether dish.price_per_guest and spice_level exist yet (db/migrations/003_dish_price_spice.sql).
 let priceColumns = false;
 async function hasPriceColumns() {
   if (!priceColumns) {

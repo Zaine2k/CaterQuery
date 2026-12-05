@@ -36,9 +36,12 @@ a { color: var(--accent); }
 
 main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; gap: 1rem; }
 
-/* Top bar */
+/* Top bar. min-height is one row of nav links (0.4rem padding above and below, 1.45 line
+   height) plus the bar's own padding and border, so the guest menu's bar, which has only
+   the logo, is as tall as the signed-in one. */
 .topbar {
   display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  min-height: calc(0.8rem + 1.45rem + 1.2rem + 1px);
   padding: 0.6rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .brand {
@@ -46,6 +49,12 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: g
   color: var(--text); text-decoration: none;
 }
 .brand span { color: var(--accent); }
+/* Logo mark + wordmark (top bars, sign-in pages) */
+.brand-logo { display: inline-flex; align-items: center; gap: 0.55rem; }
+.brand .brand-word { color: var(--text); }
+.logo-mark { flex-shrink: 0; display: block; }
+.auth-logo { display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+.auth-logo .brand { font-size: 2.25rem; }
 .topbar nav { display: flex; gap: 0.25rem; }
 .topbar nav a { padding: 0.4rem 0.7rem; border-radius: var(--radius); color: var(--muted); text-decoration: none; font-weight: 500; }
 .topbar nav a:hover { color: var(--text); }
@@ -109,7 +118,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .chip:hover { background: var(--surface-raised); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chip.allergen.on { background: var(--warn); border-color: var(--warn); color: var(--on-accent); }
-.filter { display: grid; gap: 0.5rem; min-width: 0; }
+/* Diet and Free from: each label sits above its row, with clear space between the two groups */
+.filter { display: grid; gap: 1.25rem; min-width: 0; }
+.filter-group { display: grid; gap: 0.5rem; min-width: 0; }
+.filter-label {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
 
 /* Badges */
 .badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -134,24 +148,25 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .dish-card:hover { border-color: var(--border-strong); }
 .dish-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .dish-main {
+  --card-h: 136px; /* the photo column is as wide as the card is tall, so the photo is square */
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; width: 100%;
-  grid-template-columns: minmax(0, 1fr) 112px; height: 136px;
+  grid-template-columns: minmax(0, 1fr) var(--card-h); height: var(--card-h);
 }
 .dish-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } /* the card clips anything outside */
-/* Name on top, description (two lines at most) in the middle, tags pinned to the bottom */
+/* Name, a one-line description, then the tags. The card height never changes: tags wrap onto
+   new lines (two fit), and any further lines scroll up and down inside the card. */
 .dish-body {
-  display: grid; grid-template-rows: auto 1fr auto; gap: 0.3rem;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.3rem;
   padding: 0.85rem 1rem; min-width: 0; overflow: hidden;
 }
 .dish-body strong { font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dish-body .muted { font-size: 0.9rem; line-height: 1.4; }
-/* Tags stay on one line and scroll left and right when they overflow */
+.dish-body .clamp { -webkit-line-clamp: 1; line-clamp: 1; }
 .dish-body .badges {
-  grid-row: 3; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-  scrollbar-width: none; margin-right: -1rem; padding-right: 1rem;
+  grid-row: 3; align-self: end; align-content: flex-start; max-height: 100%; min-width: 0;
+  overflow-y: auto; scrollbar-width: none;
 }
 .dish-body .badges::-webkit-scrollbar { display: none; }
-.dish-body .badge { flex-shrink: 0; }
 .photo { width: 72px; height: 72px; border-radius: var(--radius); object-fit: cover; }
 .dish-main .photo { width: 100%; height: 100%; border-radius: 0; }
 .photo.placeholder {

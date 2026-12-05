@@ -7,8 +7,11 @@
 --   Dishes      search_dishes, get_dish_allergens
 --   Bookings    request_booking, approve_booking, reject_booking, create_event_for_client
 --   Events      assign_staff_to_event, complete_past_events
---   Menus       set_menu_dishes, get_public_menu, submit_food_request, touch_menu (trigger)
+--   Menus       set_menu_dishes, get_public_menu, touch_menu (trigger)
 --   Payments    record_credit_card_payment, record_apple_pay_payment
+
+-- Food requests were removed. Dropping their table does not drop this function, so remove it here.
+DROP FUNCTION IF EXISTS submit_food_request(UUID, INT, INT, VARCHAR, INT);
 
 -- ============================================================
 -- VIEWS
@@ -366,43 +369,6 @@ LANGUAGE sql STABLE AS $$
     JOIN dish d ON d.dish_id = mid.dish_id
     WHERE m.qr_token = p_qr_token
     ORDER BY d.dish_name;
-$$;
-
--- A guest (p_client_id NULL) or a signed-in client asks staff for a dish from the menu.
--- Returns the request_id.
-CREATE OR REPLACE FUNCTION submit_food_request(
-    p_qr_token  UUID,
-    p_dish_id   INT,
-    p_quantity  INT     DEFAULT 1,
-    p_note      VARCHAR DEFAULT NULL,
-    p_client_id INT     DEFAULT NULL
-) RETURNS INT
-LANGUAGE plpgsql AS $$
-DECLARE
-    v_menu_id    INT;
-    v_event_id   INT;
-    v_status     VARCHAR;
-    v_request_id INT;
-BEGIN
-    SELECT m.menu_id, m.event_id, e.event_status INTO v_menu_id, v_event_id, v_status
-    FROM menu m JOIN event e ON e.event_id = m.event_id
-    WHERE m.qr_token = p_qr_token;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'This menu link is not valid';
-    ELSIF v_status <> 'CONFIRMED' THEN
-        RAISE EXCEPTION 'This event is not taking food requests';
-    ELSIF NOT EXISTS (SELECT 1 FROM menu_includes_dish
-                      WHERE menu_id = v_menu_id AND event_id = v_event_id AND dish_id = p_dish_id) THEN
-        RAISE EXCEPTION 'That dish is not on this menu';
-    END IF;
-
-    INSERT INTO food_request (menu_id, event_id, dish_id, quantity, note, client_id)
-    VALUES (v_menu_id, v_event_id, p_dish_id, p_quantity, p_note, p_client_id)
-    RETURNING request_id INTO v_request_id;
-
-    RETURN v_request_id;
-END;
 $$;
 
 -- Keeps menu.last_updated correct whenever a dish is added to or removed from a menu.

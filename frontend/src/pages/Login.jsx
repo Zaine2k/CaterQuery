@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { Button, Chip, ErrorText, Field } from '../components';
+import { Button, Chip, ErrorText, Field, LogoMark } from '../components';
 
 const DEMO = [
   ['Admin', 'admin@caterquery.test'],
@@ -33,7 +33,10 @@ export default function Login() {
   return (
     <div className="center">
       <form className="card stack narrow" onSubmit={submit}>
-        <h1>CaterQuery</h1>
+        <div className="auth-logo">
+          <LogoMark width={112} label="" />
+          <h1 className="brand">Cater<span>Query</span></h1>
+        </div>
         <Field label="Email">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
         </Field>

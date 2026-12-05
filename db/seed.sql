@@ -12,7 +12,7 @@
 
 BEGIN;
 
-TRUNCATE food_request, dish_has_dietary_category, menu_includes_dish,
+TRUNCATE dish_has_dietary_category, menu_includes_dish,
          ingredient_can_be_allergen, dish_contains_ingredient,
          allergen, dietary_category, ingredient, dish, menu,
          credit_card, apple_pay, payment, booking, staff_assigned_to_event,
@@ -89,6 +89,20 @@ INSERT INTO dish (dish_name, course, description, price_per_guest, spice_level) 
     ('Beef Stew',            'MAIN',      'Slow-braised beef with potatoes.', 15.00, 1),
     ('Mashed Potatoes',      'SIDE',      'Creamy whipped potatoes.', 5.00, 0);
 
+-- Photos: freely licensed images from Wikimedia Commons, found by searching Wikipedia for each dish name.
+UPDATE dish SET photo = v.photo
+FROM (VALUES
+    ('Chicken Biryani',       'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%22Hyderabadi_Dum_Biryani%22.jpg/960px-%22Hyderabadi_Dum_Biryani%22.jpg'),
+    ('Hummus Platter',        'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Lebanese_style_hummus.jpg/960px-Lebanese_style_hummus.jpg'),
+    ('Garlic Butter Shrimp',  'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Spicy_fried_King_Prawns.jpg/960px-Spicy_fried_King_Prawns.jpg'),
+    ('Almond Cake',           'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Colomba_pasquale%2C_edizione_2013_-_ND0_4662_%288564331585%29.jpg/960px-Colomba_pasquale%2C_edizione_2013_-_ND0_4662_%288564331585%29.jpg'),
+    ('Teriyaki Tofu Bowl',    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Chen_Mapo_Tofu.jpg/960px-Chen_Mapo_Tofu.jpg'),
+    ('Garden Salad',          'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Salad_platter.jpg/960px-Salad_platter.jpg'),
+    ('Beef Stew',             'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Irish_Beef_Stew_%2834046928633%29.jpg/960px-Irish_Beef_Stew_%2834046928633%29.jpg'),
+    ('Mashed Potatoes',       'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Sous_vide_mashed_potatoes.jpg/960px-Sous_vide_mashed_potatoes.jpg')
+) AS v (dish_name, photo)
+WHERE dish.dish_name = v.dish_name;
+
 INSERT INTO dish_contains_ingredient (dish_id, ingredient_id)
 SELECT d.dish_id, i.ingredient_id
 FROM (VALUES
@@ -126,7 +140,7 @@ JOIN dish             d ON d.dish_name     = v.dish_name
 JOIN dietary_category c ON c.category_name = v.category_name;
 
 -- ------------------------------------------------------------
--- Events, bookings, menus, staff, payments and food requests.
+-- Events, bookings, menus, staff and payments.
 -- Loaded through the stored procedures, so the seed also exercises them.
 -- ------------------------------------------------------------
 
@@ -140,7 +154,6 @@ DECLARE
     v_wedding INT;
     v_lunch   INT;
     v_brunch  INT;
-    v_token   UUID;
     v_dishes  INT[];
 BEGIN
     -- Three events created by the admin
@@ -185,13 +198,6 @@ BEGIN
     PERFORM record_credit_card_payment(
         (SELECT booking_id FROM booking WHERE event_id = v_brunch),
         600.00, '4242424242424242', DATE '2029-12-31', '123', 'Morgan Patel');
-
-    -- Food requests from the wedding menu: one from a guest, one from the client
-    SELECT qr_token INTO v_token FROM menu WHERE event_id = v_wedding;
-    PERFORM submit_food_request(v_token,
-        (SELECT dish_id FROM dish WHERE dish_name = 'Hummus Platter'), 2, 'Table 6');
-    PERFORM submit_food_request(v_token,
-        (SELECT dish_id FROM dish WHERE dish_name = 'Garden Salad'), 1, 'No dressing please', v_morgan);
 
     -- The brunch has already happened
     CALL complete_past_events();

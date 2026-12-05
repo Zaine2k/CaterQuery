@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { CalendarDays, CreditCard, UtensilsCrossed, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { Button } from '../ui/Button';
+import LogoMark from '../ui/Logo';
 import '../../styles/pages-extras.css';
 
 const icon = (Icon) => <Icon size={16} aria-hidden="true" focusable="false" />;
@@ -12,7 +13,10 @@ export default function Layout() {
   return (
     <>
       <header className="topbar no-print">
-        <Link to="/events" className="brand">Cater<span>Query</span></Link>
+        <Link to="/events" className="brand brand-logo">
+          <LogoMark width={40} label="" />
+          <span className="brand-word">Cater<span>Query</span></span>
+        </Link>
         <nav>
           <NavLink to="/events">{icon(CalendarDays)}Events</NavLink>
           {user.role === 'admin' && <NavLink to="/dishes">{icon(UtensilsCrossed)}Dishes</NavLink>}

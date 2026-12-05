@@ -7,11 +7,11 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- crypt() and gen_salt() for password hashing
 
--- Tables from the early draft schema, in case someone still has them
-DROP TABLE IF EXISTS staff_assignment, event_dish, dish_tag, dish_ingredient, dietary_tag CASCADE;
+-- Tables that are no longer used (early draft schema, and food requests), in case someone still has them
+DROP TABLE IF EXISTS staff_assignment, event_dish, dish_tag, dish_ingredient, dietary_tag, food_request CASCADE;
 
 DROP TABLE IF EXISTS
-    food_request, dish_has_dietary_category, menu_includes_dish,
+    dish_has_dietary_category, menu_includes_dish,
     ingredient_can_be_allergen, dish_contains_ingredient,
     allergen, dietary_category, ingredient, dish, menu,
     credit_card, apple_pay, payment, booking, staff_assigned_to_event,
@@ -198,23 +198,6 @@ CREATE TABLE dish_has_dietary_category (
 );
 
 -- ============================================================
--- FOOD REQUESTS: sent from the event menu by a client or a guest
--- ============================================================
-
-CREATE TABLE food_request (
-    request_id    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    menu_id       INT NOT NULL,
-    event_id      INT NOT NULL,
-    dish_id       INT NOT NULL,
-    quantity      INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
-    note          VARCHAR(255),
-    client_id     INT REFERENCES client (client_id) ON DELETE SET NULL,  -- NULL when sent by a guest
-    requested_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    FOREIGN KEY (menu_id, event_id, dish_id)                  -- only dishes on that event's menu
-        REFERENCES menu_includes_dish (menu_id, event_id, dish_id) ON DELETE CASCADE
-);
-
--- ============================================================
 -- INDEXES on the foreign keys the application filters by most
 -- ============================================================
 
@@ -227,4 +210,3 @@ CREATE INDEX idx_payment_booking     ON payment (booking_id);
 CREATE INDEX idx_includes_dish       ON menu_includes_dish (dish_id);
 CREATE INDEX idx_dish_diet_category  ON dish_has_dietary_category (dietary_category_id);
 CREATE INDEX idx_dish_course         ON dish (course);
-CREATE INDEX idx_food_request_event  ON food_request (event_id);
