@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicMenu } from '../api/publicMenu';
 import { filterDishes, formatDate, toggle } from '../lib/format';
@@ -52,12 +52,60 @@ function FilterSet({ id, label, kind, options, value, onChange }) {
 // Diet and Free from filters. On phones a bar that slides sideways and sticks to the top of
 // the screen, with a tab under it that opens the bar into a list of every tag; on wider screens
 // a column to the left of the dishes, and the tab is hidden (see MenuPage.css).
+// While the bar is one row, an arrow shows at each end that has tags scrolled out of view;
+// tapping it slides the bar that way (swiping still works too).
 function MenuFilters({ tags, value, onChange }) {
   const [expanded, setExpanded] = useState(false);
+  const [more, setMore] = useState({ left: false, right: false });
+  const listRef = useRef(null);
   const active = value.diet.length + value.free.length > 0;
+
+  // Which ends have hidden tags. Checked on scroll, when the bar changes size, and when its
+  // contents change (opening or closing the list, the Clear button coming and going).
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const update = () => {
+      const scrollable = !expanded && list.scrollWidth > list.clientWidth;
+      setMore({
+        left: scrollable && list.scrollLeft > 1,
+        right: scrollable && list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+      });
+    };
+    update();
+    list.addEventListener('scroll', update, { passive: true });
+    const resize = new ResizeObserver(update);
+    resize.observe(list);
+    return () => {
+      list.removeEventListener('scroll', update);
+      resize.disconnect();
+    };
+  }, [expanded, tags, active]);
+
+  // Slide most of a screen's width, so the last tag partly in view stays in view
+  const slide = (direction) => {
+    const list = listRef.current;
+    list.scrollBy({ left: direction * list.clientWidth * 0.7, behavior: 'smooth' });
+  };
+
   return (
     <aside className={`menu-filters${expanded ? ' expanded' : ''}`} aria-label="Filter dishes">
-      <div className="menu-filters-list" id="menu-filters-list">
+      {/* Out of the tab order: keyboard users reach every tag with Tab, which scrolls it into view */}
+      {more.left && (
+        <button type="button" className="filter-scroll left" tabIndex={-1} aria-hidden="true" onClick={() => slide(-1)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        </button>
+      )}
+      {more.right && (
+        <button type="button" className="filter-scroll right" tabIndex={-1} aria-hidden="true" onClick={() => slide(1)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        </button>
+      )}
+      <div className="menu-filters-list" id="menu-filters-list" ref={listRef}>
         <FilterSet
           id="filter-diet"
           label="Diet"
