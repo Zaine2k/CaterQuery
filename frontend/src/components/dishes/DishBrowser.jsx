@@ -5,7 +5,7 @@ import SearchInput from '../ui/SearchInput';
 import { filterDishes } from '../../lib/format';
 
 // Search + diet/allergen filter + dish grid. Used by the dish list, menu builder and menus.
-export default function DishBrowser({ dishes, tags, onSelect, isSelected, searchable = true }) {
+export default function DishBrowser({ dishes, tags, onSelect, isSelected, searchable = true, showPrice = false }) {
   const [filter, setFilter] = useState({ diet: [], free: [], search: '' });
   const shown = filterDishes(dishes, filter).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -15,7 +15,7 @@ export default function DishBrowser({ dishes, tags, onSelect, isSelected, search
         <SearchInput placeholder="Search dishes" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
       )}
       <TagFilter tags={tags} value={filter} onChange={setFilter} />
-      <DishGrid dishes={shown} tags={tags} onSelect={onSelect} isSelected={isSelected} />
+      <DishGrid dishes={shown} tags={tags} onSelect={onSelect} isSelected={isSelected} showPrice={showPrice} />
     </>
   );
 }

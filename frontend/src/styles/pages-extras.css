@@ -1,0 +1,49 @@
+/* Page-level additions: icons, countdown chips, cost card, people, dish meta. */
+
+/* Nav and buttons with a small icon */
+.topbar nav a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; }
+.btn { gap: 0.4rem; }
+.btn svg, .topbar nav svg, .icon-link svg { flex-shrink: 0; }
+.icon-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; }
+
+/* Countdown chip: "In 9 days", "Tomorrow", "Today" */
+.countdown {
+  display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 600; background: var(--accent-soft); color: var(--accent);
+}
+.date-block .countdown { display: block; width: fit-content; margin: 0.25rem 0 0; }
+.balance-due { color: var(--warn); font-size: 0.85rem; font-weight: 600; }
+
+/* Avatar + name rows */
+.person { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; flex-wrap: wrap; }
+
+/* Facts: values may hold icons and chips, so let them wrap rather than overflow */
+.facts dd { min-width: 0; overflow-wrap: anywhere; }
+
+/* Cost card */
+.cost-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+.cost-grid dt { color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cost-grid dd { margin: 0.15rem 0 0; font-size: 1.3rem; font-weight: 700; }
+.cost-grid .due dd { color: var(--warn); }
+
+/* Dish cards and popup: price and spice */
+.dish-title { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.dish-title strong { min-width: 0; }
+.dish-title svg { flex-shrink: 0; }
+.dish-body.has-meta { grid-template-rows: auto auto 1fr auto; gap: 0.2rem; }
+.dish-body.has-meta .clamp { -webkit-line-clamp: 1; line-clamp: 1; }
+.dish-body.has-meta .badges { grid-row: 4; }
+.dish-meta { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.dish-price { font-size: 0.85rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.dish-detail-meta { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+
+/* Menu course sections (event page; the public page enlarges these in MenuPage.css) */
+.course { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+.course h2 { display: flex; align-items: center; gap: 0.5rem; }
+.course h2 svg { flex-shrink: 0; }
+
+/* Keep action rows tappable on phones */
+@media (max-width: 640px) {
+  .page-head .actions .btn, .actions .btn { min-height: 40px; }
+  .cost-grid { grid-template-columns: 1fr 1fr; }
+}

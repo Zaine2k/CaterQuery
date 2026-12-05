@@ -2,10 +2,28 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { byId, formatDate } from '../lib/format';
-import { Button, ButtonLink, Card, EmptyState, ErrorText, FactList, Loading, MenuView, PageHeader, QrCard, StatusBadge } from '../components';
+import { CalendarDays, Check, ClipboardList, Clock, MapPin, Pencil, Receipt, Trash2, User, Users, X } from 'lucide-react';
+import { byId, formatDate, formatMoney } from '../lib/format';
+import {
+  Avatar, AvatarGroup, Button, ButtonLink, Card, EmptyState, ErrorText, FactList, IconText, Loading, MenuView,
+  PageHeader, ProgressBar, QrCard, StatusBadge, Timeline,
+} from '../components';
+import { Countdown } from '../components/events/EventRow';
 
-const money = (n) => Number(n).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+const money = formatMoney;
+const ico = (Icon) => <Icon size={16} aria-hidden="true" focusable="false" />;
+const STEPS = ['Requested', 'Approved', 'Confirmed', 'Completed'];
+
+// Which step of the booking the event has reached (0-3) and whether it was stopped there.
+function progressOf(event) {
+  if (event.status === 'COMPLETED') return { current: 3, cancelled: false };
+  if (event.status === 'CONFIRMED') return { current: 2, cancelled: false };
+  if (event.status === 'CANCELLED') {
+    const current = event.bookingStatus === 'REJECTED' ? 1 : event.bookingStatus === 'APPROVED' ? 2 : 0;
+    return { current, cancelled: true };
+  }
+  return { current: 0, cancelled: false };
+}
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -69,6 +87,8 @@ export default function EventDetail() {
   const canPay = isClient && event.bookingStatus === 'APPROVED';
 
   const showPeople = user.role !== 'client';
+  const staffNames = event.staffIds.map((s) => staff[s]?.name).filter(Boolean);
+  const showPrice = isAdmin || isClient; // never staff
   const time = event.startTime && (event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime);
   const totalPaid = payments.filter((p) => p.status === 'PAID' || p.status === 'COMPLETED').reduce((s, p) => s + Number(p.amount), 0);
   const total = payments.reduce((s, p) => s + Number(p.amount), 0);
@@ -80,8 +100,8 @@ export default function EventDetail() {
           <>
             {event.status === 'REQUESTED' && (
               <>
-                <Button variant="primary" onClick={() => run(() => api.approveEvent(event.id, user.roleId))}>Approve</Button>
-                <Button variant="danger" onClick={() => run(() => api.rejectEvent(event.id, user.roleId))}>Reject</Button>
+                <Button variant="primary" onClick={() => run(() => api.approveEvent(event.id, user.roleId))}>{ico(Check)}Approve</Button>
+                <Button variant="danger" onClick={() => run(() => api.rejectEvent(event.id, user.roleId))}>{ico(X)}Reject</Button>
               </>
             )}
             {event.status === 'CONFIRMED' && (
@@ -90,8 +110,8 @@ export default function EventDetail() {
                 <Button onClick={() => changeStatus('CANCELLED', `Cancel "${event.name}"?`)}>Cancel event</Button>
               </>
             )}
-            <ButtonLink to={`/events/${event.id}/edit`}>Edit</ButtonLink>
-            <Button variant="danger" onClick={remove}>Delete</Button>
+            <ButtonLink to={`/events/${event.id}/edit`}>{ico(Pencil)}Edit</ButtonLink>
+            <Button variant="danger" onClick={remove}>{ico(Trash2)}Delete</Button>
           </>
         )}
         {canPay && <ButtonLink variant="primary" to={`/events/${event.id}/pay`}>Make a payment</ButtonLink>}
@@ -99,18 +119,32 @@ export default function EventDetail() {
       </PageHeader>
       <ErrorText>{error}</ErrorText>
 
+      <Card className="no-print">
+        <Timeline steps={STEPS} {...progressOf(event)} />
+      </Card>
+
       <div className="detail-layout">
         <FactList
           className="card"
           items={[
             ['Status', <StatusBadge key="s" status={event.status} />],
-            ['Date', formatDate(event.date)],
-            time && ['Time', time],
-            ['Venue', event.venue],
-            ['Guests', event.guestCount],
-            showPeople && ['Client', event.clientName ?? '—'],
-            showPeople && ['Staff', event.staffIds.map((s) => staff[s]?.name).filter(Boolean).join(', ') || 'None assigned'],
-            event.bookingDescription && ['Booking', event.bookingDescription],
+            ['Date', <IconText key="d" icon={CalendarDays}>{formatDate(event.date)}<Countdown date={event.date} status={event.status} /></IconText>],
+            time && ['Time', <IconText key="t" icon={Clock}>{time}</IconText>],
+            ['Venue', <IconText key="v" icon={MapPin}>{event.venue}</IconText>],
+            ['Guests', <IconText key="g" icon={Users}>{event.guestCount}</IconText>],
+            showPeople && ['Client', (
+              <span key="c" className="person">
+                {event.clientName && <Avatar name={event.clientName} size={28} />}
+                <IconText icon={User}>{event.clientName ?? '—'}</IconText>
+              </span>
+            )],
+            showPeople && ['Staff', staffNames.length ? (
+              <span key="st" className="person">
+                <AvatarGroup names={staffNames} max={4} />
+                <span>{staffNames.join(', ')}</span>
+              </span>
+            ) : 'None assigned'],
+            event.bookingDescription && ['Booking', <IconText key="b" icon={ClipboardList}>{event.bookingDescription}</IconText>],
           ]}
         />
         {event.qrToken ? (
@@ -120,9 +154,23 @@ export default function EventDetail() {
         )}
       </div>
 
+      {canSeePayments && event.estimate != null && (
+        <Card title="Cost" className="stack no-print">
+          <dl className="cost-grid">
+            <div><dt>Estimate</dt><dd>{money(event.estimate)}</dd></div>
+            <div><dt>Paid</dt><dd>{money(event.paid ?? 0)}</dd></div>
+            <div className={Number(event.balance) > 0 ? 'due' : undefined}><dt>Balance due</dt><dd>{money(event.balance ?? 0)}</dd></div>
+          </dl>
+          <ProgressBar value={Number(event.paid ?? 0)} max={Number(event.estimate) || 1} label={`${money(event.paid ?? 0)} paid of ${money(event.estimate)}`} />
+          {event.unpricedCount > 0 && (
+            <p className="muted">{event.unpricedCount} {event.unpricedCount === 1 ? 'dish is' : 'dishes are'} not priced yet, so the estimate may go up.</p>
+          )}
+        </Card>
+      )}
+
       {canSeePayments && (isAdmin || event.bookingStatus === 'APPROVED') && (
         <Card title="Payments" className="stack no-print">
-          {payments.length === 0 ? <EmptyState>No payments yet.</EmptyState> : (
+          {payments.length === 0 ? <EmptyState icon={Receipt} title="No payments yet" /> : (
             <>
               <ul className="event-list">
                 {payments.map((p) => (
@@ -145,7 +193,7 @@ export default function EventDetail() {
 
       <div className="stack no-print">
         <h2>Menu</h2>
-        <MenuView dishes={dishes.filter((d) => event.dishIds.includes(d.id))} tags={tags} ingredients={ingredients} />
+        <MenuView dishes={dishes.filter((d) => event.dishIds.includes(d.id))} tags={tags} ingredients={ingredients} showPrice={showPrice} />
       </div>
     </>
   );

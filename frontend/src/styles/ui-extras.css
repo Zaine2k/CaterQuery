@@ -1,0 +1,108 @@
+/* Styles for the icon/visual UI components (CourseIcon, SpiceMeter, Avatar, Timeline, StatTile...).
+   Tinted colours are mixed with the page text colour so contrast holds in light and dark themes. */
+:root {
+  --course-appetizer: #1f9d8f;
+  --course-main: var(--accent);
+  --course-side: #8a9a2b;
+  --course-dessert: #d6568a;
+  --course-drink: #3d86d6;
+  --spice: #c0392b;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Course chips */
+.course-icon { display: inline-flex; align-items: center; gap: 0.4rem; --c: var(--muted); }
+.course-appetizer { --c: var(--course-appetizer); }
+.course-main { --c: var(--course-main); }
+.course-side { --c: var(--course-side); }
+.course-dessert { --c: var(--course-dessert); }
+.course-drink { --c: var(--course-drink); }
+.course-chip {
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
+  color: color-mix(in srgb, var(--c) 60%, var(--text));
+}
+.course-label { font-size: 0.875rem; font-weight: 500; }
+
+/* Tag icons inside badges */
+.badge { display: inline-flex; align-items: center; gap: 0.25rem; }
+.tag-icon { flex: none; }
+
+/* Spice */
+.spice { display: inline-flex; align-items: center; gap: 0.3rem; }
+.spice-icons { display: inline-flex; }
+.chilli { color: var(--spice); }
+.spice-label { font-size: 0.8125rem; font-weight: 500; color: color-mix(in srgb, var(--spice) 70%, var(--text)); }
+
+/* Avatars */
+.avatar {
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  color: #fff; font-weight: 600; line-height: 1; letter-spacing: 0.02em; user-select: none;
+  border: 2px solid var(--surface);
+}
+.avatar-more { background: var(--surface-raised, var(--border)); color: var(--text); }
+.avatar-group { display: inline-flex; }
+.avatar-group .avatar + .avatar { margin-left: -0.5rem; }
+
+/* Progress */
+.progress { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: inherit; transition: width 0.3s; }
+
+/* Timeline: vertical on phones, horizontal from 640px */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.tl-step { position: relative; display: flex; align-items: center; gap: 0.6rem; color: var(--muted); font-size: 0.875rem; }
+.tl-dot {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--border-strong, var(--border)); background: var(--surface);
+}
+.tl-step.done { color: var(--text); }
+.tl-step.done .tl-dot { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.tl-step.current { color: var(--text); font-weight: 600; }
+.tl-step.current .tl-dot { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tl-core { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.tl-step.cancelled { color: var(--danger); font-weight: 600; }
+.tl-step.cancelled .tl-dot { border-color: var(--danger); color: var(--danger); background: var(--danger-soft, var(--surface)); }
+.tl-step:not(:last-child)::after {
+  content: ''; position: absolute; left: 11px; top: 26px; height: calc(0.9rem + 0px); width: 2px; background: var(--border);
+}
+.tl-step.done:not(:last-child)::after { background: var(--accent); }
+@media (min-width: 640px) {
+  .timeline { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
+  .tl-step { flex-direction: column; text-align: center; gap: 0.4rem; }
+  .tl-step:not(:last-child)::after { left: calc(50% + 16px); right: calc(-50% + 16px); top: 11px; width: auto; height: 2px; }
+}
+
+/* Stat tiles */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+.stat-tile {
+  display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  --t: var(--muted);
+}
+.stat-tile.tone-accent { --t: var(--accent); }
+.stat-tile.tone-warn { --t: var(--warn); }
+.stat-icon {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  background: color-mix(in srgb, var(--t) 18%, var(--surface));
+  color: color-mix(in srgb, var(--t) 70%, var(--text));
+}
+.stat-body { display: grid; gap: 0.1rem; min-width: 0; }
+.stat-label { font-size: 0.8125rem; color: var(--muted); }
+.stat-value { font-size: 1.5rem; font-weight: 600; line-height: 1.15; }
+.stat-hint { font-size: 0.8125rem; color: var(--muted); }
+
+/* Icon + text */
+.icon-text { display: inline-flex; align-items: center; gap: 0.4rem; }
+.icon-text > svg { flex: none; color: var(--muted); }
+
+/* Empty state */
+.empty-state { display: grid; justify-items: center; gap: 0.5rem; text-align: center; padding: 1.5rem 1rem; }
+.empty-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+}
+.empty-title { font-size: 1.05rem; }

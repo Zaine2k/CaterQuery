@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { getPublicMenu } from '../api/publicMenu';
 import { filterDishes, formatDate, toggle } from '../lib/format';
 import { DishDetail, DishGrid, EmptyState, Loading, LogoMark } from '../components';
+import '../styles/pages-extras.css';
 import './MenuPage.css';
 
 // Courses, in the order they are shown.
@@ -132,7 +133,7 @@ function CourseMenu({ event, dishes, tags, ingredients }) {
   );
 }
 
-// Public page opened from an event's QR code. No sign-in required. View only.
+// Public page opened from an event's QR code. No sign-in required. View only, and never shows prices.
 export default function MenuPage() {
   const { token } = useParams();
   const [data, setData] = useState(undefined); // undefined: loading, null: invalid link
