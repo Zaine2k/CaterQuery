@@ -10,7 +10,8 @@ import eventsRouter from './routes/events.js';
 import staffRouter, { clientsRouter } from './routes/staff.js';
 import bookingsRouter from './routes/bookings.js';
 import paymentsRouter from './routes/payments.js';
-import { adminWrites, requireAuth, requireRole } from './auth.js';
+import accountRouter from './routes/account.js';
+import { adminWrites, hideMoneyFromStaff, requireAuth, requireRole } from './auth.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,13 +24,14 @@ app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/public/menus', publicMenuRouter); // QR menu, no login
 
-// Everything below needs a signed-in user (sets req.user).
-app.use('/api', requireAuth);
+// Everything below needs a signed-in user (sets req.user). Staff are never sent prices or totals.
+app.use('/api', requireAuth, hideMoneyFromStaff);
 
 // adminWrites: anyone signed in can read, only an admin can create, edit or delete.
 app.use('/api/menus', requireRole('admin', 'staff'), adminWrites, menusRouter);
 app.use('/api/events', adminWrites, eventsRouter); // clients only get their own events (see events.js)
-app.use('/api/staff', staffRouter);
+app.use('/api/account', accountRouter); // the signed-in user's own details and password
+app.use('/api/staff', adminWrites, staffRouter);
 app.use('/api/clients', requireRole('admin'), clientsRouter);
 app.use('/api/bookings', requireRole('client'), bookingsRouter); // a client's own booking requests
 app.use('/api/payments', requireRole('client'), paymentsRouter); // a client's own payments
