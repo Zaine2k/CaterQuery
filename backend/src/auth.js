@@ -91,3 +91,21 @@ export function adminWrites(req, res, next) {
   if (req.method === 'GET' || req.method === 'HEAD') return next();
   return requireRole('admin')(req, res, next);
 }
+
+// Middleware: staff never receive money. Strips prices and event totals from any JSON
+// this route sends to a staff member, so the rule holds for every endpoint it is mounted on.
+const MONEY_KEYS = new Set(['pricePerGuest', 'estimate', 'paid', 'balance', 'unpricedCount']);
+const stripMoney = (value) => {
+  if (Array.isArray(value)) return value.map(stripMoney);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).filter(([k]) => !MONEY_KEYS.has(k)).map(([k, v]) => [k, stripMoney(v)]));
+  }
+  return value;
+};
+export function hideMoneyFromStaff(req, res, next) {
+  if (req.user?.role === 'staff') {
+    const send = res.json.bind(res);
+    res.json = (body) => send(stripMoney(body));
+  }
+  next();
+}
