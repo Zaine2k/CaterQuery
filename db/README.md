@@ -4,7 +4,7 @@ PostgreSQL 14 or newer. Three files, loaded in this order:
 
 | File | What it holds |
 | --- | --- |
-| `schema.sql` | The 20 tables. Running it drops and rebuilds everything. |
+| `schema.sql` | The 19 tables. Running it drops and rebuilds everything. |
 | `procedures.sql` | Views, stored procedures, functions and triggers. |
 | `seed.sql` | Demo data. Empties the tables first, so it can be run again any time. |
 
@@ -12,14 +12,20 @@ PostgreSQL 14 or newer. Three files, loaded in this order:
 npm run db:reset    # schema + procedures + seed (use this the first time)
 npm run db:schema   # schema + procedures, no data
 npm run db:seed     # reload the demo data only
-npm run db:migrate  # add newer columns to a database that already exists, keeping its data
+npm run db:migrate  # bring an existing database up to date, keeping its data
 ```
 
-`db:migrate` is the one to use on the shared database. It runs the files in `db/migrations/`, which only add things and never drop or empty a table. So far: the `course` column on `dish`, and photos for the demo dishes.
+`db:migrate` is the one to use on the shared database. It runs every file in `db/migrations/` and then `procedures.sql`. None of them drop or empty a table, and all of them are safe to run more than once:
+
+| Migration | Adds |
+| --- | --- |
+| `001_dish_course.sql` | `dish.course` |
+| `002_dish_photos.sql` | Photos for the demo dishes (a dish that already has one keeps it) |
+| `003_dish_price_spice.sql` | `dish.price_per_guest` and `dish.spice_level` |
+
+Re-running `procedures.sql` picks up new stored procedures, such as the account procedures used by **My account** and the **People** page.
 
 Dish photos are links stored in `dish.photo`. The demo dishes use freely licensed images from Wikimedia Commons. On the dish form, **Find a photo** searches Wikipedia for the dish name and fills in the first photo it finds, and a dish saved with no photo gets one the same way.
-
-Migrations so far: `001_dish_course.sql` (dish.course), `002_dish_photos.sql` (demo dish photos) and `003_dish_price_spice.sql` (dish.price_per_guest, dish.spice_level). Warning: the shared Neon database does not get new columns by itself. Whoever owns it must run `npm run db:migrate:price` there (003 only; safe to re-run, it adds the columns only if they are missing). Until they do, the API still works (prices read as none, estimates as 0, spice as 0) but price and spice are not saved.
 
 ## Test logins
 
@@ -42,7 +48,11 @@ Functions return a value, so call them with `SELECT`. Procedures do not, so call
 | Name | Call | What it does |
 | --- | --- | --- |
 | `authenticate_user(email, password)` | `SELECT *` | Returns the user with `role` and `role_id`, or no rows if the login is wrong |
-| `register_client(fname, lname, email, phone, password)` | `SELECT` | Creates the user and client rows, returns `user_id` |
+| `register_client(fname, lname, email, phone, password)` | `SELECT` | Creates the user and client rows, returns `user_id`. Used by sign up and by an admin adding a client |
+| `create_staff_account(fname, lname, email, phone, password)` | `SELECT` | Admin adds a staff member: creates the user and staff rows, returns `user_id` |
+| `update_account(user_id, fname, lname, email, phone)` | `CALL` | Changes a person's details. Refuses an email another account already uses |
+| `change_password(user_id, current, new)` | `CALL` | Checks the current password, then sets the new one. `current` is NULL only when an admin resets someone's password |
+| `delete_account(user_id)` | `CALL` | Removes a client or staff member. Refuses an admin, and a client with events on record |
 | `search_dishes(diet_ids, free_from_ids, search, event_id)` | `SELECT *` | Dishes that have every diet, none of the allergens, and match the search text. Every argument is optional |
 | `get_dish_allergens(dish_id)` | `SELECT *` | A dish's allergens, worked out from its ingredients |
 | `request_booking(client_id, name, date, start, end, guests, venue, description)` | `SELECT` | Client asks for an event. Creates the event and a pending booking, returns `booking_id` |
@@ -76,9 +86,11 @@ await query('CALL set_menu_dishes($1, $2)', [eventId, dishIds]);
 
 Four views are there to save joins: `user_account` (each user with their role), `dish_allergen` (each dish with its allergens), and `tag_list` and `dish_tag_list` (dietary categories and allergens as the single list of tags the frontend uses).
 
-## Matching the frontend's mock data
+Triggers: `enforce_single_role` (a user is an admin, a staff member or a client, never two) and `touch_menu` (keeps `menu.last_updated` correct when dishes are added or removed).
 
-The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the same users, dishes and events, so pages look the same once they are switched to the real API. Field names line up like this:
+## How API fields map to columns
+
+The API sends camelCase names. They line up with the database like this:
 
 | Frontend field | Database |
 | --- | --- |
@@ -97,7 +109,7 @@ The frontend currently reads `frontend/src/api/mockData.js`. The seed loads the 
 | `event.dishIds` | `menu_includes_dish` |
 | `event.qrToken` | `menu.qr_token` |
 
-`backend/src/routes/dishes.js` and `menus.js` already use these tables. Two things to know when wiring up the rest:
+Two things to know:
 
 - **Allergens are not set on a dish.** They come from the dish's ingredients through `ingredient_can_be_allergen`. The API ignores allergen tags when a dish is saved and returns the derived ones, so the allergen chips on the dish form should display what the ingredients give instead of being toggled by hand.
 - **`clientId` and `staffIds` are `client_id` and `staff_id`,** not `user_id`. `authenticate_user` returns both: `role_id` is the one to use in these columns.
@@ -115,3 +127,5 @@ Building the app showed a few places where the model had to change. These need t
 7. **Dietary Category** no longer holds `EventID` and `MenuID`. Categories are attached to dishes (`dish_has_dietary_category`).
 8. **Menu** has a `qr_token` column, which the QR code points to.
 9. **Dish** has a `course` column (appetizer, main, side, dessert or drink), so a menu can be grouped by course.
+10. **Dish** has `price_per_guest` and `spice_level` columns, used for event cost estimates and the spice meter.
+11. **Food Request** was added and then removed: guests order in person with the staff at the event, so the menu is view only.
