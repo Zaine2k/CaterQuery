@@ -3,7 +3,8 @@
 --
 -- Contents
 --   Views       user_account, dish_allergen, tag_list, dish_tag_list
---   Accounts    register_client, authenticate_user, enforce_single_role (trigger)
+--   Accounts    register_client, create_staff_account, update_account, change_password,
+--               delete_account, authenticate_user, enforce_single_role (trigger)
 --   Dishes      search_dishes, get_dish_allergens
 --   Bookings    request_booking, approve_booking, reject_booking, create_event_for_client
 --   Events      assign_staff_to_event, complete_past_events
@@ -78,6 +79,94 @@ BEGIN
 EXCEPTION
     WHEN unique_violation THEN
         RAISE EXCEPTION 'An account with that email already exists';
+END;
+$$;
+
+-- An admin adds a staff member: creates the user and its staff row together.
+-- Staff cannot sign themselves up. Returns the new user_id.
+CREATE OR REPLACE FUNCTION create_staff_account(
+    p_fname VARCHAR, p_lname VARCHAR, p_email VARCHAR, p_phone VARCHAR, p_password TEXT
+) RETURNS INT
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_user_id INT;
+BEGIN
+    IF length(p_password) < 8 THEN
+        RAISE EXCEPTION 'Password must be at least 8 characters';
+    END IF;
+
+    INSERT INTO app_user (fname, lname, email, phone_number, password_hash)
+    VALUES (trim(p_fname), trim(p_lname), lower(trim(p_email)), p_phone,
+            crypt(p_password, gen_salt('bf')))
+    RETURNING user_id INTO v_user_id;
+
+    INSERT INTO staff (user_id) VALUES (v_user_id);
+    RETURN v_user_id;
+EXCEPTION
+    WHEN unique_violation THEN
+        RAISE EXCEPTION 'An account with that email already exists';
+END;
+$$;
+
+-- Changes a user's name, email and phone. Used by "My account" and by an admin editing a person.
+CREATE OR REPLACE PROCEDURE update_account(
+    p_user_id INT, p_fname VARCHAR, p_lname VARCHAR, p_email VARCHAR, p_phone VARCHAR
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE app_user
+       SET fname = trim(p_fname), lname = trim(p_lname),
+           email = lower(trim(p_email)), phone_number = NULLIF(trim(p_phone), '')
+     WHERE user_id = p_user_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'That account does not exist';
+    END IF;
+EXCEPTION
+    WHEN unique_violation THEN
+        RAISE EXCEPTION 'An account with that email already exists';
+END;
+$$;
+
+-- Sets a new password. The current password must be given and correct, unless p_current is
+-- NULL, which only the API passes when an admin resets someone else's password.
+CREATE OR REPLACE PROCEDURE change_password(p_user_id INT, p_current TEXT, p_new TEXT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_hash VARCHAR;
+BEGIN
+    SELECT password_hash INTO v_hash FROM app_user WHERE user_id = p_user_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'That account does not exist';
+    ELSIF p_current IS NOT NULL AND v_hash <> crypt(p_current, v_hash) THEN
+        RAISE EXCEPTION 'Your current password is not correct';
+    ELSIF length(p_new) < 8 THEN
+        RAISE EXCEPTION 'Password must be at least 8 characters';
+    END IF;
+
+    UPDATE app_user SET password_hash = crypt(p_new, gen_salt('bf')) WHERE user_id = p_user_id;
+END;
+$$;
+
+-- Removes a client or staff account. A client who has bookings is kept, because their
+-- events and payments must stay on record. Admin accounts cannot be removed this way.
+CREATE OR REPLACE PROCEDURE delete_account(p_user_id INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_role TEXT;
+BEGIN
+    SELECT role INTO v_role FROM user_account WHERE user_id = p_user_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'That account does not exist';
+    ELSIF v_role = 'admin' THEN
+        RAISE EXCEPTION 'Admin accounts cannot be removed';
+    ELSIF EXISTS (SELECT 1 FROM booking b JOIN client c ON c.client_id = b.client_id
+                  WHERE c.user_id = p_user_id) THEN
+        RAISE EXCEPTION 'This client has events on record, so they cannot be removed';
+    END IF;
+
+    -- Cascades to the admin, staff or client row and to staff assignments.
+    DELETE FROM app_user WHERE user_id = p_user_id;
 END;
 $$;
 

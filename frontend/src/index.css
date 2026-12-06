@@ -150,11 +150,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .dish-main {
   --card-h: 136px; /* the photo column is as wide as the card is tall, so the photo is square */
   all: unset; box-sizing: border-box; cursor: pointer; display: grid; width: 100%;
-  grid-template-columns: minmax(0, 1fr) var(--card-h); height: var(--card-h);
+  grid-template-columns: minmax(0, 1fr) var(--card-h); min-height: var(--card-h);
 }
 .dish-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } /* the card clips anything outside */
-/* Name, a one-line description, then the tags. The card height never changes: tags wrap onto
-   new lines (two fit), and any further lines scroll up and down inside the card. */
+/* Name, a one-line description, then the tags. Cards are all at least the same height, and a
+   dish with many tags grows to show every one: allergen labels must never be hidden. */
 .dish-body {
   display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.3rem;
   padding: 0.85rem 1rem; min-width: 0; overflow: hidden;
@@ -162,13 +162,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .dish-body strong { font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dish-body .muted { font-size: 0.9rem; line-height: 1.4; }
 .dish-body .clamp { -webkit-line-clamp: 1; line-clamp: 1; }
-.dish-body .badges {
-  grid-row: 3; align-self: end; align-content: flex-start; max-height: 100%; min-width: 0;
-  overflow-y: auto; scrollbar-width: none;
-}
-.dish-body .badges::-webkit-scrollbar { display: none; }
+.dish-body .badges { grid-row: 3; align-self: end; align-content: flex-start; min-width: 0; }
 .photo { width: 72px; height: 72px; border-radius: var(--radius); object-fit: cover; }
-.dish-main .photo { width: 100%; height: 100%; border-radius: 0; }
+.dish-main .photo { width: 100%; height: 100%; min-height: var(--card-h); border-radius: 0; }
 .photo.placeholder {
   display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
   font-family: var(--font-display); font-size: 2.5rem; font-weight: 700;
@@ -220,6 +216,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .detail-layout { grid-template-columns: 1fr; }
   .event-row { grid-template-columns: 1fr; gap: 0.25rem; }
   .user .muted { display: none; }
+  /* Top bar: the nav stays on one line and never widens the page. "Account" shows as its icon. */
+  .topbar nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav a { flex-shrink: 0; padding-inline: 0.6rem; }
+  .topbar nav .account-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Filter rows: one line that scrolls left and right */
   .chip-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 2px; }
   .chip-row::-webkit-scrollbar { display: none; }

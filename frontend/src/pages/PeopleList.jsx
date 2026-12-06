@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarX, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { api } from '../api';
+import { formatDate, formatMoney } from '../lib/format';
+import {
+  Avatar, Button, Card, Chip, EmptyState, ErrorText, Field, Loading, Modal, PageHeader,
+} from '../components';
+
+const EMPTY = { firstName: '', lastName: '', email: '', phone: '', password: '' };
+
+// Add or edit one client or staff member, in a dialog.
+function PersonForm({ kind, person, onSaved, onClose }) {
+  const [form, setForm] = useState(person ? { ...EMPTY, ...person, password: '' } : EMPTY);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const editing = Boolean(person);
+  const noun = kind === 'staff' ? 'staff member' : 'client';
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const saved = await (kind === 'staff' ? api.saveStaff(form) : api.saveClient(form));
+      onSaved(saved);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal label={editing ? `Edit ${noun}` : `Add a ${noun}`} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <h2>{editing ? `Edit ${noun}` : `Add a ${noun}`}</h2>
+        <Field label="First name">
+          <input value={form.firstName} onChange={set('firstName')} required maxLength={50} />
+        </Field>
+        <Field label="Last name">
+          <input value={form.lastName} onChange={set('lastName')} required maxLength={50} />
+        </Field>
+        <Field label="Email">
+          <input type="email" value={form.email} onChange={set('email')} required maxLength={255} />
+        </Field>
+        <Field label="Phone (optional)">
+          <input type="tel" value={form.phone} onChange={set('phone')} maxLength={20} />
+        </Field>
+        <Field label={editing ? 'New password (leave empty to keep theirs)' : 'Temporary password (8 characters or more)'}>
+          <input
+            type="text" value={form.password} onChange={set('password')} autoComplete="off"
+            required={!editing} minLength={editing && !form.password ? undefined : 8} maxLength={72}
+          />
+        </Field>
+        {!editing && <p className="muted">Give them this password. They can change it under My account.</p>}
+        <ErrorText>{error}</ErrorText>
+        <div className="actions">
+          <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save' : 'Add'}</Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// One person, with their contact details, Edit and Remove. Clients expand to show their events.
+function PersonCard({ kind, person, onEdit, onRemove }) {
+  const [open, setOpen] = useState(false);
+  const [events, setEvents] = useState(null);
+  const [error, setError] = useState('');
+  const query = kind === 'staff' ? { staffId: person.id } : { clientId: person.id };
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && !events) {
+      try {
+        setEvents(await api.events(query));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+  }
+
+  const summary = kind === 'staff'
+    ? `${person.upcomingCount} upcoming event${person.upcomingCount === 1 ? '' : 's'}`
+    : `${person.eventCount} event${person.eventCount === 1 ? '' : 's'} · ${formatMoney(person.totalPaid)} paid`;
+
+  return (
+    <Card className="stack">
+      <button type="button" className="event-row" onClick={toggle} aria-expanded={open} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
+        <div className="person">
+          <Avatar name={person.name} size={40} />
+          <div>
+            <strong>{person.name}</strong>
+            <div className="muted">{person.email}{person.phone && ` · ${person.phone}`}</div>
+            <div className="muted">{summary}</div>
+          </div>
+        </div>
+      </button>
+      <div className="actions">
+        <Button size="small" onClick={() => onEdit(person)}><Pencil size={14} aria-hidden="true" />Edit</Button>
+        <Button size="small" variant="danger" onClick={() => onRemove(person)}><Trash2 size={14} aria-hidden="true" />Remove</Button>
+      </div>
+      {open && (
+        <>
+          <ErrorText>{error}</ErrorText>
+          {!events && !error && <Loading />}
+          {events && events.length === 0 && <EmptyState icon={CalendarX} title="No events yet" />}
+          {events && events.length > 0 && (
+            <ul className="event-list">
+              {events.map((e) => (
+                <li key={e.id}>
+                  <Link to={`/events/${e.id}`} className="event-row">
+                    <div className="date-block">{formatDate(e.date)}</div>
+                    <div>
+                      <strong>{e.name}</strong>
+                      <div className="muted">
+                        {e.venue} · {e.status.toLowerCase()}
+                        {kind === 'client' && e.status === 'CONFIRMED' && Number(e.balance) > 0 && (
+                          <span className="balance-due"> · {formatMoney(e.balance)} due</span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+// Admin: everyone with an account. Add, edit and remove clients and staff.
+export default function PeopleList() {
+  const [params, setParams] = useSearchParams();
+  const kind = params.get('show') === 'staff' ? 'staff' : 'client';
+  const [people, setPeople] = useState(null);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState(undefined); // undefined: closed, null: adding, object: editing
+
+  const load = useCallback(() => {
+    setPeople(null);
+    (kind === 'staff' ? api.staff() : api.clients())
+      .then((p) => { setPeople(p ?? []); setError(''); })
+      .catch((err) => { setError(err.message); setPeople([]); });
+  }, [kind]);
+  useEffect(() => { load(); }, [load]);
+
+  async function remove(person) {
+    if (!confirm(`Remove ${person.name}? They will no longer be able to sign in.`)) return;
+    setError('');
+    try {
+      await (kind === 'staff' ? api.deleteStaff(person.id) : api.deleteClient(person.id));
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const noun = kind === 'staff' ? 'staff member' : 'client';
+  return (
+    <>
+      <PageHeader title="People">
+        <Button variant="primary" onClick={() => setEditing(null)}><Plus size={16} aria-hidden="true" />Add {noun}</Button>
+      </PageHeader>
+      <div className="chip-row">
+        <Chip on={kind === 'client'} onClick={() => setParams({})}>Clients</Chip>
+        <Chip on={kind === 'staff'} onClick={() => setParams({ show: 'staff' })}>Staff</Chip>
+      </div>
+      <ErrorText>{error}</ErrorText>
+      {!people ? <Loading /> : people.length === 0 && !error ? (
+        <EmptyState icon={Users} title={`No ${kind === 'staff' ? 'staff' : 'clients'} yet`}>
+          {kind === 'staff' ? 'Add your staff here so they can be assigned to events.' : 'Clients appear here when they sign up, or you can add one.'}
+        </EmptyState>
+      ) : (
+        <div className="stack">
+          {people.map((p) => <PersonCard key={p.id} kind={kind} person={p} onEdit={setEditing} onRemove={remove} />)}
+        </div>
+      )}
+      {editing !== undefined && (
+        <PersonForm
+          kind={kind}
+          person={editing}
+          onClose={() => setEditing(undefined)}
+          onSaved={() => { setEditing(undefined); load(); }}
+        />
+      )}
+    </>
+  );
+}

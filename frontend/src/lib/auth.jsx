@@ -41,13 +41,15 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => remember(await api.login(email, password));
   const register = async (account) => remember(await api.register(account));
+  // Re-reads the signed-in user (after they change their own name or email).
+  const refresh = async () => remember(await api.me());
 
   async function logout() {
     remember(null);
     await api.logout().catch(() => {});
   }
 
-  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, login, register, logout, refresh }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

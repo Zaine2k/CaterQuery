@@ -1,124 +1,163 @@
 # CaterQuery
 
-A mobile-friendly web app that gives a catering business one place to manage its events, dishes and menus. Each dish profile (ingredients, allergens, dietary tags) is entered once and reused across events, and every event gets a QR code that opens its menu.
+A mobile-friendly web app that gives a catering business one place to manage its events, dishes and menus. Each dish profile (ingredients, allergens, dietary tags, price) is entered once and reused across events, and every event gets a QR code that opens its menu for guests.
 
-CPSC 471 project: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
+CPSC 471 (Data Base Management Systems) project, University of Calgary: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
-## Status and task delegation
+**Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Shared database](#shared-database-neon)
 
-**Due Friday, Dec 4 at 11:59 PM on D2L.** Three submissions: the final report (one PDF), the code and manual (this repo), and a peer evaluation form from each of us individually.
+## Getting started
 
-**Where we are:** the database is done (schema, stored procedures and demo data, see [`db/README.md`](db/README.md)). The frontend pages run on mock data in `frontend/src/api`. The backend only has `/api/health`, so the API routes that connect the two still have to be built.
+You need [Node.js](https://nodejs.org) 20 or newer and [PostgreSQL](https://www.postgresql.org) 14 or newer.
 
-### Who owns what
+```bash
+# 1. Install dependencies (root, frontend and backend)
+npm install
 
-| Owner | Area | Backend routes (`backend/src/routes/`) | Frontend pages (`frontend/src/pages/`) |
-| --- | --- | --- | --- |
-| Divakar | Database, accounts, client side | `auth.js`, `bookings.js`, `payments.js` | Login, Register, Client dashboard |
-| Zaine | Admin dishes and menus | `dishes.js`, `menus.js` | Admin dishes, Admin menu builder |
-| Hussain | Admin events and staff side | `events.js`, `staff.js` | Admin bookings and events, Staff views |
-| Kearmouy | Public menu and final report | `publicMenu.js` | `/menu/:token` |
+# 2. Create a database and configure the backend
+createdb caterquery
+cp backend/.env.example backend/.env
+#    In backend/.env set DATABASE_URL (e.g. postgres://localhost:5432/caterquery)
+#    and AUTH_SECRET (any long random string)
 
-#### Divakar: database, accounts, client side
+# 3. Create the tables, stored procedures and demo data
+npm run db:reset
 
-- [x] Replace `db/schema.sql` with the final schema that matches our relational model (admin, staff, client, booking, payment, menu, allergen and the junction tables)
-- [x] `db/procedures.sql` with our stored procedures: dishes filtered by dietary category, allergens for a dish, approve a booking, assign staff to an event
-- [x] `db/seed.sql` with sample dishes, events and menus, plus one test login for each role
-- [x] Login and register (API and pages), with each role only able to reach its own pages
-- [x] Client: submit a booking request, see booking status and events, make a payment, see payment history
-- [ ] Report: implementation section (DBMS used, SQL statements, decisions made going from the EERD to the relational model)
+# 4. Start the web app and the API together
+npm run dev
+```
 
-#### Zaine: admin dishes and menus
+Open http://localhost:5173 and sign in with one of the test accounts below. The API runs at http://localhost:5000, and http://localhost:5000/api/health checks that it can reach the database.
 
-- [ ] Create, edit and delete dish profiles (name, description, photo)
-- [ ] Add ingredients, allergens and dietary categories to a dish
-- [ ] Menu builder: create the menu for an event, add and remove dishes, filter the dish list by dietary category
-- [ ] Generate the QR code for an event menu
-- [ ] Report: screenshots and description of the admin dish and menu pages
-- [ ] Final pass on this README so it works as the user manual (setup steps, test logins, what each role can do)
+To build for production, run `npm run build`. The built frontend is in `frontend/dist`.
 
-#### Hussain: admin events and staff side
+## Test accounts
 
-- [ ] Admin: review client bookings, approve or reject them, update booking and event statuses
-- [ ] Admin: create and edit events, assign staff, view clients and payments, view upcoming and completed events
-- [ ] Staff (read only): assigned events, event details, the event menu, dish ingredients and allergens
-- [ ] Report: screenshots and description of these pages, plus the section describing the different users of the system
+Every password is `password`. On the sign-in page, the **Admin**, **Staff** and **Client** buttons under "Demo" fill these in for you.
 
-#### Kearmouy: public menu and final report
-
-- [x] `/menu/:token`, the page the QR code opens, with no login needed: dishes with photos, descriptions, ingredients, allergens and dietary tags
-- [x] Filter the menu by dietary category. The menu is view only: guests order verbally with staff at the event, so there is no food request in the app
-- [ ] Revised EERD and relational model diagrams, with the changes since our presentation clearly marked
-- [ ] Write the abstract (300 words max), introduction, brief system description and references
-- [ ] Collect everyone's sections and screenshots, assemble the report and export the PDF
-
-Public menu progress (branch `kearmouy`):
-
-- [x] API: `GET /api/public/menus/:token` in `backend/src/routes/publicMenu.js`, mounted in `backend/src/index.js`. No login, read only. It looks up the event by `menu.qr_token`, gets the dishes from the `get_public_menu` stored procedure, and returns `{ event: { name, date, venue }, dishes, tags, ingredients }`, the same shape as the mock `api.menu()`. A link that is not a UUID, is unknown, or belongs to a cancelled event gets `404 { error: 'This menu link is not valid.' }`.
-- [x] `/menu/:token` page (`frontend/src/pages/MenuPage.jsx`) reads that API through `frontend/src/api/publicMenu.js`. It shows "This menu link isn't valid." for a link that neither the API nor the mock data knows, and "Menu unavailable. Try again." if loading fails
-- [x] Styled with the CaterQuery "Evening" theme (charcoal, sage, cream; Cormorant SC event name, Barlow text): dishes as single-column cards with the name, description and tags on the left and the photo filling the right edge, small corner radii, a large event name and date/venue line, compact 32px filter chips, a 44px close button, filter rows that swipe left and right on phones and wrap to fit the width on PC, minimal copy. The styles are in `frontend/src/pages/MenuPage.css`, scoped to `.qr-menu`, so no other page or shared component changes. The fonts load from Google Fonts only on this page
-- Temporary mock fallback (in `frontend/src/api/publicMenu.js`, marked `TEMPORARY`): the page tries the real API first. If the API is down, or the link is not in the database, it uses the existing mock `api.menu()` instead. This keeps the page usable without a database, and keeps the admin event page's QR code and "Open menu page" link working while events are still mock data. Delete the block once events come from the API
-- [x] Dishes grouped by course (Appetizers, Mains, Sides, Desserts, Drinks), alphabetical within each course. Every dish card is the same size: the name is cut to one line, the description to two, and the diet and allergen tags stay on one line that scrolls left and right. Built in `MenuPage.jsx` from the shared `TagFilter`, `DishGrid` and `DishDetail`, which are unchanged
-- [x] The menu page design is now the whole app's theme ("Evening": charcoal, sage and cream, Barlow text with Cormorant titles, 4px corners, 32px chips). It lives in `frontend/src/index.css` with the same class names as before, so no page needed changes. Dish cards everywhere show the text on the left and the photo on the right, all the same size, one column on phones and two on PC (the public menu stays one column). Fonts load in `frontend/index.html`. Printing switches back to dark ink on white so QR table cards still print. Shared files touched: `index.css`, `index.html`, `DishCard.jsx` (photo moved after the text), `Layout.jsx` (two-tone wordmark)
-- [ ] Needs Divakar: a `course` column on `dish` (e.g. `appetizer`, `main`, `side`, `dessert`, `drink`) in the schema and seed, sent by the API as `dish.course`. Until then a `TEMPORARY` course-by-dish-name map in `MenuPage.jsx` fills in the seeded dishes; delete it once the column exists
-- Try it with mock data (no database needed): `npm run dev:frontend`, then open http://localhost:5173/menu/7d1c2f0a-demo-wedding. The other mock menus are `3b9e5d44-demo-holiday` and `a12f8c90-demo-brunch`
-- Try it with the database: `npm run db:reset` and `npm run dev`, then open http://localhost:5173/menu/7d1c2f0a-0000-4000-8000-000000000001 (Patel Wedding Reception). The other seeded menus are `3b9e5d44-0000-4000-8000-000000000002` (holiday lunch) and `a12f8c90-0000-4000-8000-000000000003` (brunch, completed)
-
-#### Everyone
-
-- [ ] Fill out and submit your own peer evaluation form on D2L
-- [ ] Check your pages at phone width. The interface has to be mobile friendly and mostly click and select, not typing
-- [ ] Read the full report once before it is submitted
-
-### Final report sections
-
-| Rubric item | Points | Owner |
+| Email | Role | Name |
 | --- | --- | --- |
-| Abstract within 300 words | 10 | Kearmouy |
-| Introduction | 10 | Kearmouy |
-| Brief description of the system | 10 | Kearmouy |
-| Different users of the system | 10 | Hussain |
-| Revised EER diagram | 10 | Kearmouy |
-| Revised relational model diagram | 10 | Kearmouy |
-| Revised SQL statements | 10 | Divakar |
-| Visual interface with screenshots of the whole system | 30 | Each of us for our own pages |
+| `admin@caterquery.test` | Admin | Alex Admin |
+| `sam@caterquery.test` | Staff | Sam Rivera |
+| `jordan@caterquery.test` | Staff | Jordan Lee |
+| `client@caterquery.test` | Client | Morgan Patel |
+| `casey@caterquery.test` | Client | Casey Nguyen |
 
-### Timeline
+The demo data has four events: two upcoming and confirmed, one completed, and one booking request still waiting for the admin. Its QR menu link is http://localhost:5173/menu/7d1c2f0a-0000-4000-8000-000000000001 (Patel Wedding Reception).
 
-| When | What |
+## User guide
+
+The app has three kinds of account (admin, staff and client) and a public menu page for guests, who need no account. Everything works on a phone, and almost everything is done by tapping rather than typing.
+
+Every signed-in user has the same top bar: the pages for their role, **Account** (the person icon on a phone), and **Sign out**.
+
+### Admin
+
+The admin runs the business: bookings, events, dishes, menus and people.
+
+**Events dashboard** (the **Events** tab, the first page after signing in)
+
+- Four tiles at the top: upcoming events, pending requests, money collected, and balance owed.
+- **Booking requests** lists events clients have asked for. Tap **Approve** to confirm one (the event gets its menu and QR code) or **Reject** to decline it.
+- Below that are upcoming confirmed events. **Show completed & cancelled** reveals past ones. Events whose date has passed are marked completed automatically.
+- Tap any event to open it.
+
+**Creating an event for a client:** tap **New event**, then fill in the name, pick the client, date, times (optional), venue and guest count. Tap staff names to assign them. Build the menu by tapping dishes in the list below, which can be narrowed by diet (Halal, Vegan, ...), by allergens to avoid ("Free from"), or by search. Tap **Save event**. Assigning someone who is already working another event at the same time is refused.
+
+**An event's page**
+
+- Progress (requested, approved, confirmed, completed) and the details: date, time, venue, guests, client, staff.
+- The **QR code** for the menu. **Open menu page** shows what guests see, and **Print QR** prints the code on its own for table cards.
+- **Cost:** the estimate (each priced dish's price per guest, times the guest count), what has been paid, and the balance due.
+- **Payments** the client has made, and the **Menu**, grouped by course. Tap a dish for its ingredients and allergens.
+- **Edit** changes any detail, the staff or the menu. **Mark completed** and **Cancel event** change its status. **Delete** removes an event that has no payments.
+
+**Dishes** (the **Dishes** tab): every dish profile, filterable by diet, allergens and search.
+
+- **New dish**, or tap a dish then **Edit**: name, description, course (appetizer, main, side, dessert, drink), price per guest, spice level, dietary tags and ingredients.
+- **Allergens are worked out from the ingredients**, never typed in by hand. When adding a new ingredient, tick the allergens it contains.
+- **Photo:** paste an image link, tap **Find a photo** to search for one by the dish name, or leave it empty and a photo is found when you save.
+- A dish that is on an event's menu cannot be deleted.
+
+**People** (the **People** tab), with **Clients** and **Staff** tabs:
+
+- **Add client** or **Add staff member** creates an account with a temporary password to give them. Staff accounts can only be made here.
+- **Edit** changes someone's details. Typing a new password resets theirs.
+- **Remove** deletes an account. A client with events on record cannot be removed, since their bookings and payments must stay on file.
+- Tap a person to see their events.
+
+### Staff
+
+Staff work the events. Their access is read only: they can look everything up but not change it.
+
+- **Events** shows the events they are assigned to. **All events** shows every event.
+- An event's page has the date, time, venue, guest count, client, the other staff, the QR code, and the full menu.
+- Tap a dish to answer a guest's question on the spot: its description, ingredients, allergens, dietary tags and spice level.
+- Staff never see prices or payments.
+
+### Client
+
+Clients are the people who book the caterer.
+
+1. **Sign up:** on the sign-in page tap **Create an account**, then enter your name, email, optional phone and a password.
+2. **Request an event:** on **My events** tap **Request an event**. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, and add any notes such as dietary needs. Tap **Send request**.
+3. The request shows as **Pending** until the caterer answers. While it is pending you can open it and tap **Cancel request**.
+4. Once approved, open the event to see its details, menu, cost estimate and balance due, and the QR code to share with guests.
+5. **Make a payment** on an approved event: enter the amount, then pay by **Credit card** or **Apple Pay**. This is a demo and no money moves: only test card numbers are accepted, such as `4242 4242 4242 4242` with any future expiry and any 3 digit code. **Fill in the test card** does this for you.
+6. **Payments** (top bar) lists every payment you have made and the total.
+
+### Guest (no account)
+
+Guests scan the QR code at the event, or open its link. The menu page shows the event name, date and venue, then every dish grouped by course, with photos, dietary tags and allergen labels.
+
+- Tap a diet at the top (Halal, Vegan, ...) to show only dishes that fit, or open the filter (the arrow under the bar) to hide dishes with a given allergen.
+- Tap a dish for its full description and ingredients.
+- The menu is view only. Guests order in person with the staff.
+
+### Everyone: My account
+
+Tap **Account** in the top bar to change your name, email or phone, or to change your password (your current password is needed).
+
+## Who can do what
+
+The API checks the role on every request, not just the pages:
+
+| Role | Can do |
 | --- | --- |
-| Thu Dec 3, 9 PM | Divakar pushes the final schema, seed data and login so everyone builds on the same tables |
-| Fri Dec 4, 2 PM | Every page works against the seed data |
-| Fri Dec 4, 5 PM | Feature freeze. Screenshots taken and report sections sent to Kearmouy |
-| Fri Dec 4, 8 PM | Report draft done, everyone reads it |
-| Fri Dec 4, 10 PM | Divakar submits the report PDF and the repo link on D2L |
-| Fri Dec 4, 11:59 PM | Peer evaluations submitted individually |
+| Admin | Everything |
+| Staff | Read events, menus, dishes and the staff list, and edit their own account. No other changes, no prices or payments, no client list |
+| Client | Request an event, cancel a request while it is pending, pay towards an approved booking, read their own events and payments, and edit their own account. Nothing belonging to another client |
+| Not signed in | Sign in, sign up, and open a QR menu link |
 
-### Working together
+Passwords are stored only as bcrypt hashes and checked inside PostgreSQL by the `authenticate_user` stored function. Signing in sets an HttpOnly session cookie signed with `AUTH_SECRET` from `backend/.env`. If `AUTH_SECRET` is empty the server still runs, but everyone is signed out each time it restarts.
 
-- Work on your own branch and open a pull request into `master`. Do not push straight to `master`.
-- Stay in your own route and page files (see the table above) so we do not get merge conflicts.
-- If you need a table or column changed, tell Divakar. Do not edit `db/schema.sql` yourself.
-- Never commit `.env`.
+For developers adding a backend route: `req.user` is `{ id, role, roleId, name, email }`, where `roleId` is the `admin_id`, `staff_id` or `client_id`. Routes are limited by role where they are mounted in `backend/src/index.js`, using `requireRole` and `adminWrites` from `backend/src/auth.js`.
 
-## Roles
+## Database
 
-- **Admin**: create and edit dishes, events and menus; assign staff.
-- **Staff**: read-only access to events, menus and dish details.
-- **Client**: view their own event's menu, including through the event's QR code.
+PostgreSQL, with 19 tables, 21 stored procedures and functions, 4 views and 2 triggers. All of it is in [`db/`](db), and [`db/README.md`](db/README.md) documents every stored procedure, how API fields map to columns, and the changes from the relational model we submitted.
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:reset` | Drops and rebuilds every table, then loads the procedures and demo data. Use it the first time |
+| `npm run db:schema` | Drops and rebuilds every table and loads the procedures, with no data |
+| `npm run db:seed` | Empties every table and reloads the demo data |
+| `npm run db:migrate` | Brings an existing database up to date without touching its data |
+
+The app's main operations run through stored procedures, for example `request_booking`, `approve_booking`, `assign_staff_to_event` (which refuses double booking a staff member), `set_menu_dishes`, `search_dishes` (the diet and allergen filter), `get_public_menu` (the QR menu) and `record_credit_card_payment`.
 
 ## Tech stack
 
 | Layer | Technology | Purpose |
 | --- | --- | --- |
-| Frontend | [React](https://react.dev) 19 | UI for the admin, staff and client views |
+| Frontend | [React](https://react.dev) 19 | Pages for admins, staff, clients and guests |
 | | [Vite](https://vite.dev) 6 | Dev server and production build |
-| | [React Router](https://reactrouter.com) 7 | Page routing, including `/menu/:eventId` for QR codes |
+| | [React Router](https://reactrouter.com) 7 | Page routing, including `/menu/:token` for QR codes |
+| | [lucide-react](https://lucide.dev), [qrcode.react](https://github.com/zpao/qrcode.react) | Icons and QR codes |
 | Backend | [Node.js](https://nodejs.org) 20+ | JavaScript runtime for the API |
 | | [Express](https://expressjs.com) 5 | REST API under `/api` |
 | | [node-postgres (pg)](https://node-postgres.com) 8 | Connects the API to PostgreSQL |
-| Database | [PostgreSQL](https://www.postgresql.org) | Relational store for events, dishes, ingredients, tags and users |
-| Hosting | [Vercel](https://vercel.com) | Production deployment |
+| Database | [PostgreSQL](https://www.postgresql.org) 14+ | Tables, stored procedures, views and triggers; `pgcrypto` for password hashing |
 | Tooling | npm workspaces, [concurrently](https://github.com/open-cli-tools/concurrently) | One install, and one command to run the frontend and backend together |
 
 ## Project structure
@@ -126,78 +165,34 @@ Public menu progress (branch `kearmouy`):
 ```
 frontend/                React app (Vite)
   src/
-    api/                 Data calls (currently mock data)
-    components/          Shared UI pieces
-    lib/                 Auth and helpers
+    api/                 Calls to the backend API
+    components/          Shared UI pieces (ui/, dishes/, events/, layout/)
+    lib/                 Sign-in state and helpers
     pages/               One file per page
 backend/                 Express API
   src/
-    routes/              One file per route group
+    routes/              One file per group of endpoints
+    auth.js              Sessions and role checks
     db.js                PostgreSQL connection
+    applySchema.js       Runs the SQL files in db/
   .env.example           Copy to .env
-db/                      SQL schema, procedures and seed data
+db/
+  schema.sql             Tables
+  procedures.sql         Stored procedures, functions, views and triggers
+  seed.sql               Demo data
+  migrations/            Updates for an existing database
+docs/TEAM.md             How the work was split in the team
 ```
-
-## Getting started
-
-You need Node.js 20+ and PostgreSQL.
-
-```bash
-# 1. Install dependencies (root, frontend and backend)
-npm install
-
-# 2. Create the database and configure the backend
-createdb caterquery
-cp backend/.env.example backend/.env   # then edit DATABASE_URL if needed, and set AUTH_SECRET
-
-# 3. Create the tables, stored procedures and demo data
-npm run db:reset
-
-# 4. Start the client and server together
-npm run dev
-```
-
-The client runs at http://localhost:5173 and the API at http://localhost:5000. Visit http://localhost:5000/api/health to check that the API can reach the database.
-
-## Signing in
-
-Sign in at http://localhost:5173/login with one of the test accounts (every password is `password`), or create a client account at `/register`. Staff and admin accounts are not self-service.
-
-| Email | Role |
-| --- | --- |
-| `admin@caterquery.test` | Admin |
-| `sam@caterquery.test` | Staff |
-| `client@caterquery.test` | Client |
-
-Passwords are stored as bcrypt hashes and checked inside Postgres by the `authenticate_user` stored function. Signing in sets an HttpOnly session cookie signed with `AUTH_SECRET` from `backend/.env`. If `AUTH_SECRET` is empty the server still runs, but everyone is signed out each time it restarts.
-
-The API checks the role on every request, not just the pages:
-
-| Role | Can do |
-| --- | --- |
-| Admin | Everything |
-| Staff | Read events, menus, dishes and the staff list. No changes, no payments, no client list |
-| Client | Request an event, cancel a request that is still pending, pay towards an approved booking, and read their own events and payments. Nothing belonging to another client |
-| Not signed in | Log in, sign up, and open a QR menu link |
-
-For a new backend route: `req.user` is `{ id, role, roleId, name, email }`, where `roleId` is the `admin_id`, `staff_id` or `client_id`. Routes are limited by role where they are mounted in `backend/src/index.js`, using `requireRole` and `adminWrites` from `backend/src/auth.js`.
-
-### Client bookings and payments
-
-A client uses **Request an event** on their events page. The request shows as Pending until an admin approves or rejects it under **Booking requests**. Once approved, the client can open the event and use **Make a payment**, and see everything they have paid under **Payments**.
-
-Payments are a demo: no money moves. Card payments are only accepted for published test card numbers such as `4242 4242 4242 4242` (any future expiry, any 3 digit code), so a real card is never stored. Apple Pay is simulated by asking for the last 4 digits of a card.
 
 ## Shared database (Neon)
 
-Instead of a local database, you can point the backend at the team's shared Neon database, which already has the schema, procedures and demo data loaded. Ask Zaine for the connection string and put it in your own `backend/.env` as `DATABASE_URL`. Never commit it: `.env` files are gitignored. Skip step 3 above when you use it.
+Instead of a local database, the backend can point at the team's shared Neon database. Ask Zaine for the connection string and put it in your own `backend/.env` as `DATABASE_URL`. Never commit it: `.env` files are gitignored. Skip step 3 of Getting started when you use it, and run `npm run db:migrate` instead after pulling changes that add columns or procedures.
 
 ### Be careful when resetting the database
 
-`npm run db:reset` and `npm run db:schema` **drop every table and rebuild it**, and `npm run db:seed` **empties every table** before loading the demo data. They run against whatever `DATABASE_URL` is in `backend/.env`. If that points at the shared Neon database, everyone's data is wiped.
+`npm run db:reset` and `npm run db:schema` **drop every table and rebuild it**, and `npm run db:seed` **empties every table** before loading the demo data. They run against whatever `DATABASE_URL` is in `backend/.env`. If that points at the shared Neon database, everyone's data is wiped. `npm run db:migrate` is the safe one.
 
 - Before running any of them, check that `DATABASE_URL` in `backend/.env` points where you think it does: `localhost` for your own database, a `neon.tech` address for the shared one.
 - Do not reset the shared database without telling the team first.
-- Need a table or column changed? Ask Divakar, who changes `db/schema.sql`.
 - To try something out, use a local database or your own Neon branch, not the shared database.
 - If the shared database is wiped by mistake, Neon can restore it to any point in the last 6 hours: open the project in the [Neon console](https://console.neon.tech) and use **Restore**. Act quickly, since older changes cannot be recovered.
