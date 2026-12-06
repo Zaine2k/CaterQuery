@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { CalendarDays, CreditCard, UtensilsCrossed, Users } from 'lucide-react';
+import { CalendarDays, CreditCard, UserRound, UtensilsCrossed, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { Button } from '../ui/Button';
 import LogoMark from '../ui/Logo';
@@ -20,8 +20,9 @@ export default function Layout() {
         <nav>
           <NavLink to="/events">{icon(CalendarDays)}Events</NavLink>
           {user.role === 'admin' && <NavLink to="/dishes">{icon(UtensilsCrossed)}Dishes</NavLink>}
-          {user.role === 'admin' && <NavLink to="/clients">{icon(Users)}Clients</NavLink>}
+          {user.role === 'admin' && <NavLink to="/people">{icon(Users)}People</NavLink>}
           {user.role === 'client' && <NavLink to="/payments">{icon(CreditCard)}Payments</NavLink>}
+          <NavLink to="/account" className="nav-account">{icon(UserRound)}<span className="account-label">Account</span></NavLink>
         </nav>
         <div className="user">
           <span className="muted">{user.name} · {user.role}</span>

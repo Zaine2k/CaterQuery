@@ -8,7 +8,8 @@ import EventDetail from './pages/EventDetail';
 import EventForm from './pages/EventForm';
 import DishList from './pages/DishList';
 import DishForm from './pages/DishForm';
-import ClientList from './pages/ClientList';
+import PeopleList from './pages/PeopleList';
+import Account from './pages/Account';
 import MenuPage from './pages/MenuPage';
 import BookingForm from './pages/BookingForm';
 import PaymentForm from './pages/PaymentForm';
@@ -36,7 +37,9 @@ export default function App() {
         <Route path="/dishes" element={admin(<DishList />)} />
         <Route path="/dishes/new" element={admin(<DishForm />)} />
         <Route path="/dishes/:id/edit" element={admin(<DishForm />)} />
-        <Route path="/clients" element={admin(<ClientList />)} />
+        <Route path="/people" element={admin(<PeopleList />)} />
+        <Route path="/clients" element={<Navigate to="/people" replace />} />
+        <Route path="/account" element={<Account />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/events" replace />} />
