@@ -74,7 +74,7 @@
 
 .qr-menu .filter-set { display: flex; align-items: center; flex-shrink: 0; }
 .qr-menu .filter-set + .filter-set {
-  margin-left: 0.75rem; padding-left: 0.9rem; border-left: 1px solid var(--border-strong);
+  margin-left: 0.75rem; padding-left: 0.9rem; border-left: 1px solid var(--border); /* same colour as the bar's bottom border */
 }
 .qr-menu .filter-set-label {
   font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; /* same size as the tags */
