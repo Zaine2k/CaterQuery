@@ -6,11 +6,11 @@ CPSC 471 (Data Base Management Systems) project, University of Calgary: Divakar 
 
 **[Open the live website](https://caterquery.vercel.app/)**: sign in with a [test account](#test-accounts), or create your own.
 
-**Watch the demo video** (2 minutes): a client, the admin and staff each use the app to run one birthday party.
+**[Watch the demo video](https://youtu.be/zvAiM7bNTwA)** (2 minutes): a client, the admin and staff each use the app to run one birthday party.
 
-[![Watch the CaterQuery demo video on YouTube](https://img.youtube.com/vi/zvAiM7bNTwA/maxresdefault.jpg)](https://youtu.be/zvAiM7bNTwA)
+[![Watch the CaterQuery demo video on YouTube](demo-video/thumbnail.png)](https://youtu.be/zvAiM7bNTwA)
 
-**Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Shared database](#shared-database-neon)
+**Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Deployment](#deployment-vercel) · [Shared database](#shared-database-neon)
 
 ## Getting started
 
@@ -37,8 +37,6 @@ Open http://localhost:5173 and sign in with one of the test accounts below. The 
 
 **Emails (optional):** clients are emailed when their booking is approved or rejected once the `SMTP_` settings in `backend/.env` are filled in (see `backend/.env.example`). The `.test` demo accounts are never emailed.
 
-To build for production, run `npm run build`. The built frontend is in `frontend/dist`.
-
 ## Test accounts
 
 Every password is `password`. On the sign-in page, the **Admin**, **Staff** and **Client** buttons under "Demo" fill these in for you.
@@ -51,13 +49,13 @@ Every password is `password`. On the sign-in page, the **Admin**, **Staff** and 
 | `client@caterquery.test` | Client | Morgan Patel |
 | `casey@caterquery.test` | Client | Casey Nguyen |
 
-The demo data has four events: two upcoming and confirmed, one completed, and one booking request still waiting for the admin. Its QR menu link is http://localhost:5173/menu/7d1c2f0a-0000-4000-8000-000000000001 (Patel Wedding Reception).
+The demo data has four events: two upcoming and confirmed, one completed, and one booking request still waiting for the admin. To see a guest menu without scanning a code, open the [Patel Wedding Reception menu](https://caterquery.vercel.app/menu/7d1c2f0a-0000-4000-8000-000000000001), or the same `/menu/...` path on your local copy.
 
 ## User guide
 
 The app has three kinds of account (admin, staff and client) and a public menu page for guests, who need no account. Everything works on a phone, and almost everything is done by tapping rather than typing.
 
-The homepage (http://localhost:5173) is for people thinking of booking: it shows the popular dishes (the ones on the most event menus) and the whole menu, which they can narrow by course, diet, allergens, spice or search, then **Book an event** to create an account and go on to the booking form. Signing in brings you back to the homepage, where **Sign in** and **Sign up** are replaced by a **Dashboard** button and your profile.
+The homepage is for people thinking of booking: it shows the popular dishes (the ones on the most event menus) and the whole menu, which they can narrow by course, diet, allergens, spice or search, then **Book an event** to create an account and go on to the booking form. Signing in brings you back to the homepage, where **Sign in** and **Sign up** are replaced by a **Dashboard** button and your profile.
 
 Every signed-in user has the same top bar: the pages for their role (**Dashboard** first) and their profile at the top right, which opens links to the homepage, the dashboard and **My account**, and **Sign out**. The logo also goes to the homepage. On a phone the pages are a tab bar along the bottom of the screen.
 
@@ -115,7 +113,7 @@ Staff work the events. Their access is read only: they can look everything up bu
 
 Clients are the people who book the caterer.
 
-1. **Sign up:** on the sign-in page tap **Create an account**, then enter your name, email, optional phone and a password.
+1. **Sign up:** tap **Sign up** on the homepage (or **Create an account** on the sign-in page), then enter your name, email, optional phone and a password.
 2. **Request an event:** tap **Book an event** on the homepage, or **Request an event** on your dashboard. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, tap your guests' dietary needs and how many guests have each, choose how it should be served, tap the dishes you would like, and add any notes. Tap **Send request**.
 3. The request shows as **Pending** until the caterer answers, and you get an email when they do (if emails are set up). While it is pending you can open it and tap **Cancel request**.
 4. Once approved, open the event to see its details, menu, cost estimate and balance due, and the QR code to share with guests.
@@ -151,7 +149,7 @@ For developers adding a backend route: `req.user` is `{ id, role, roleId, name, 
 
 ## Database
 
-PostgreSQL, with 22 tables, 23 stored procedures and functions, 5 views and 2 triggers. All of it is in [`db/`](db), and [`db/README.md`](db/README.md) documents every stored procedure, how API fields map to columns, and the changes from the relational model we submitted.
+PostgreSQL, with 22 tables, 23 stored procedures and functions, 5 views and 4 triggers. All of it is in [`db/`](db), and [`db/README.md`](db/README.md) documents every stored procedure, how API fields map to columns, and the changes from the relational model we submitted.
 
 | Command | What it does |
 | --- | --- |
@@ -174,7 +172,9 @@ The app's main operations run through stored procedures, for example `request_bo
 | Backend | [Node.js](https://nodejs.org) 20+ | JavaScript runtime for the API |
 | | [Express](https://expressjs.com) 5 | REST API under `/api` |
 | | [node-postgres (pg)](https://node-postgres.com) 8 | Connects the API to PostgreSQL |
+| | [Nodemailer](https://nodemailer.com) | Booking emails (optional) |
 | Database | [PostgreSQL](https://www.postgresql.org) 14+ | Tables, stored procedures, views and triggers; `pgcrypto` for password hashing |
+| Hosting | [Vercel](https://vercel.com), [Neon](https://neon.tech) | The live website and its database |
 | Tooling | npm workspaces, [concurrently](https://github.com/open-cli-tools/concurrently) | One install, and one command to run the frontend and backend together |
 
 ## Project structure
@@ -199,9 +199,20 @@ db/
   seed.sql               Demo data
   more_dishes.sql        Extra demo dishes, loaded after seed.sql
   migrations/            Updates for an existing database
-demo-video/              Demo video (mp4)
+api/index.mjs            Runs the backend on Vercel
+vercel.json              Vercel build settings
+demo-video/              Demo video and its thumbnail
 docs/TEAM.md             How the work was split in the team
 ```
+
+## Deployment (Vercel)
+
+The live website runs on Vercel: the built frontend (`npm run build`, output in `frontend/dist`) as static files, and the Express API as one serverless function (`api/index.mjs`). To deploy your own copy, import the repository in Vercel, choose the **Other** preset, and set two environment variables:
+
+- `DATABASE_URL`: a PostgreSQL connection string. On Neon, use the pooled one.
+- `AUTH_SECRET`: any long random string. Without it, people are signed out at random.
+
+The test accounts are public, so give the site its own database or Neon branch, not the team's shared one. Print QR codes from the live website: a code points to the address it was made on.
 
 ## Shared database (Neon)
 

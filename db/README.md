@@ -91,7 +91,7 @@ await query('CALL set_menu_dishes($1, $2)', [eventId, dishIds]);
 
 Five views are there to save joins: `user_account` (each user with their role), `dish_allergen` (each dish with its allergens), `booking_need_list` (the dietary needs of each booking's guests), and `tag_list` and `dish_tag_list` (dietary categories and allergens as the single list of tags the frontend uses).
 
-Triggers: `enforce_single_role` (a user is an admin, a staff member or a client, never two) and `touch_menu` (keeps `menu.last_updated` correct when dishes are added or removed).
+Four triggers run two functions: `enforce_single_role`, on the `admin`, `staff` and `client` tables (a user is an admin, a staff member or a client, never two), and `touch_menu`, on `menu_includes_dish` (keeps `menu.last_updated` correct when dishes are added or removed).
 
 ## How API fields map to columns
 
