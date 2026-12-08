@@ -46,6 +46,7 @@ export default function Login() {
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="primary">Sign in</Button>
         <p className="muted">New client? <Link to="/register">Create an account</Link></p>
+        <p className="muted"><Link to="/">Back to the homepage</Link></p>
         <div className="chip-row">
           <span className="label">Demo</span>
           {DEMO.map(([label, demoEmail]) => (

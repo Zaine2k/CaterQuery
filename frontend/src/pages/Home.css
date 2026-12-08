@@ -1,0 +1,132 @@
+/* Public homepage. Phone first. */
+html:has(.home) { scroll-padding-top: 5rem; }
+@media (prefers-reduced-motion: no-preference) { html:has(.home) { scroll-behavior: smooth; } }
+.home .btn { min-height: 44px; }
+.home h2 { font-size: 1.9rem; }
+.home .topbar { position: sticky; top: 0; z-index: 5; flex-wrap: nowrap; gap: 1rem; }
+.home .topbar nav { display: none; }
+.home main { max-width: 1200px; gap: 3.5rem; padding-block: 2.5rem 4rem; }
+.home-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; }
+.home .menu-results > .btn { background: var(--surface); }
+.home-section > .btn { justify-self: start; }
+
+/* Hero: the name in the middle of a laid table, plates running off its edges */
+.hero { --hero: #1d3429; position: relative; overflow: hidden; display: grid; place-items: center; height: 34rem; max-height: 85vh; min-height: 27rem; background: var(--hero); }
+.hero-plates { position: absolute; inset: 0; }
+.hero-text { position: relative; display: grid; gap: 1.5rem; justify-items: center; }
+.hero h1.brand { font-size: clamp(3.4rem, 15vw, 8rem); }
+.hero h1.brand span { color: #a5c9b0; }
+/* The mark uses the same lighter green as the name, and scales with it */
+.hero .logo-mark { --accent: #a5c9b0; width: clamp(5.5rem, 20vw, 9.5rem); height: auto; margin-bottom: -0.75rem; }
+.hero .btn { padding-inline: 1.4rem; font-size: 1rem; }
+.hero .btn:not(.primary) { background: var(--bg); }
+.hero-plates img {
+  --size: 10.5rem; position: absolute; width: var(--size); height: var(--size); object-fit: cover; border-radius: 50%;
+  border: 0.6rem solid #f2eee6; box-shadow: 0 0.6rem 1.4rem rgb(0 0 0 / 0.4);
+}
+.hero-plates img:nth-child(1) { left: -3.5rem; top: -2rem; }
+.hero-plates img:nth-child(2) { left: calc(50% - 4.2rem); top: -5rem; }
+.hero-plates img:nth-child(3) { right: -3.5rem; top: -1.5rem; }
+.hero-plates img:nth-child(4) { left: -3rem; bottom: -2rem; }
+.hero-plates img:nth-child(5) { left: calc(50% - 4.2rem); bottom: -5rem; }
+.hero-plates img:nth-child(6) { right: -3.5rem; bottom: -1.5rem; }
+
+/* Dish cards: photo first */
+.food-card {
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; width: 100%; cursor: pointer;
+  display: grid; gap: 0.2rem; align-content: start; border-radius: 12px;
+}
+.food-photo { display: block; overflow: hidden; border-radius: 12px; margin-bottom: 0.35rem; }
+.food-card .photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+.food-card .photo.placeholder { display: grid; }
+.food-card:hover .food-name { text-decoration: underline; text-underline-offset: 3px; }
+.food-name { font-size: 1.05rem; font-weight: 600; line-height: 1.25; }
+.food-note { color: var(--muted); font-size: 0.9rem; }
+.popular-row, .food-grid { list-style: none; margin: 0; padding: 0; display: grid; }
+.popular-row { position: relative; grid-auto-flow: column; grid-auto-columns: 72%; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; }
+.popular-row li { scroll-snap-align: start; }
+.food-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; }
+
+/* Filters */
+.menu-layout { display: grid; gap: 1.25rem; align-items: start; }
+.home-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; }
+.filters-toggle { gap: 0.5rem; background: var(--surface); }
+.filters-body { display: none; grid-column: 1 / -1; gap: 1.25rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.home-filters.open .filters-body { display: grid; }
+.home-filters fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.home-filters fieldset + fieldset { border-top: 1px solid var(--border); padding-top: 1rem; }
+.home-filters legend { float: left; width: 100%; padding: 0; font-size: 1.05rem; font-weight: 700; }
+.filter-options { clear: both; display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
+.filter-options label { display: flex; align-items: center; gap: 0.55rem; min-height: 44px; font-size: 1rem; font-weight: 400; cursor: pointer; }
+.filter-options input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+.menu-results { display: grid; gap: 1rem; justify-items: start; min-width: 0; }
+.menu-results > ul { width: 100%; }
+.results-line { display: flex; gap: 1rem; align-items: center; min-height: 1.5rem; }
+
+/* Booking steps */
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 2.75rem 1fr; column-gap: 0.75rem; }
+.steps li::before {
+  content: counter(step); grid-row: span 2; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--text); color: var(--bg); font-weight: 700; font-size: 1.1rem;
+}
+.steps strong { font-size: 1.1rem; }
+
+.home-footer {
+  display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between;
+  padding: 1.75rem 1rem; background: var(--surface); border-top: 1px solid var(--border);
+}
+.home-footer nav { display: flex; gap: 1.5rem; }
+
+/* Narrow phones: the top bar keeps the mark and drops the name, so both buttons fit */
+@media (max-width: 479px) { .home .topbar .brand-word { display: none; } }
+
+@media (min-width: 800px) {
+  .home .topbar { padding-inline: 1.5rem; }
+  .home .topbar nav { display: flex; }
+  .hero-plates img { --size: 17rem; border-width: 0.9rem; }
+  .hero-plates img:nth-child(1) { left: -2rem; top: -5rem; }
+  .hero-plates img:nth-child(2) { left: calc(50% - 8.5rem); top: -11.5rem; }
+  .hero-plates img:nth-child(3) { right: -2rem; top: -4rem; }
+  .hero-plates img:nth-child(4) { left: -4rem; bottom: -4rem; }
+  .hero-plates img:nth-child(5) { left: calc(50% - 8.5rem); bottom: -11.5rem; }
+  .hero-plates img:nth-child(6) { right: -4rem; bottom: -5rem; }
+  .popular-row { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .menu-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 2rem; }
+  .home-filters { grid-template-columns: minmax(0, 1fr); }
+  .filters-toggle.btn { display: none; }
+  .filters-body { display: grid; }
+  .filter-options { grid-template-columns: 1fr; }
+  .filter-options label { min-height: 36px; }
+  .food-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+}
+
+/* Motion. Skipped for anyone who has asked their device for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Plates slide in from the edge they sit on, one after another */
+  .hero-plates img { opacity: 0; --from: 0 -12rem; }
+  .hero-plates img:nth-child(1) { --from: -14rem -4rem; }
+  .hero-plates img:nth-child(2) { animation-delay: 0.1s; }
+  .hero-plates img:nth-child(3) { --from: 14rem -4rem; animation-delay: 0.2s; }
+  .hero-plates img:nth-child(6) { --from: 14rem 4rem; animation-delay: 0.3s; }
+  .hero-plates img:nth-child(5) { --from: 0 12rem; animation-delay: 0.4s; }
+  .hero-plates img:nth-child(4) { --from: -14rem 4rem; animation-delay: 0.5s; }
+  .hero-plates img.served { animation-name: serve; animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); animation-fill-mode: both; }
+  @keyframes serve { from { opacity: 0; translate: var(--from); rotate: -50deg; } 30% { opacity: 1; } to { opacity: 1; translate: 0 0; rotate: 0deg; } }
+
+  /* The table turns a little as you scroll, where the browser supports it */
+  @supports (animation-timeline: scroll()) {
+    .hero-plates { animation: turn linear both; animation-timeline: scroll(root); animation-range: 0 40rem; }
+    @keyframes turn { to { scale: 1.12; rotate: 5deg; } }
+  }
+
+  /* Dishes that a filter brings back pop in */
+  .food-grid li { animation: plate-up 0.3s ease-out; }
+  @keyframes plate-up { from { opacity: 0; scale: 0.92; } }
+  .home-filters.open .filters-body { animation: drop-open 0.2s ease-out; }
+  @keyframes drop-open { from { opacity: 0; translate: 0 -0.5rem; } }
+
+  .food-card .photo { transition: scale 0.35s ease-out; }
+  .food-card:hover .photo, .food-card:focus-visible .photo { scale: 1.06; }
+}

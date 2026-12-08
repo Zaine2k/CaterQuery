@@ -5,6 +5,7 @@ import authRouter from './routes/auth.js';
 import dishesRouter from './routes/dishes.js';
 import menusRouter from './routes/menus.js';
 import publicMenuRouter from './routes/publicMenu.js';
+import publicDishesRouter from './routes/publicDishes.js';
 
 import eventsRouter from './routes/events.js';
 import staffRouter, { clientsRouter } from './routes/staff.js';
@@ -19,10 +20,11 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json());
 
-// Open to everyone: health check, login and sign up, and the QR menu.
+// Open to everyone: health check, login and sign up, the homepage dishes and the QR menu.
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/public/menus', publicMenuRouter); // QR menu, no login
+app.use('/api/public/dishes', publicDishesRouter); // homepage, no login
 
 // Everything below needs a signed-in user (sets req.user). Staff are never sent prices or totals.
 app.use('/api', requireAuth, hideMoneyFromStaff);

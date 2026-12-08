@@ -1,7 +1,7 @@
 /* CaterQuery "Evening" theme: charcoal, sage and cream, from the wordmark and project slide.
    Fonts (Barlow, Cormorant Garamond, Cormorant SC) are loaded in index.html. */
 :root {
-  --bg: #131716;
+  --bg: #111a16;
   --surface: #1c2220;
   --surface-raised: #242b28;
   --text: #f2eee6;
@@ -27,7 +27,8 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+/* Every page sits on a faint drawing of plates, cutlery and herbs (public/pattern.svg) */
+body { margin: 0; min-height: 100vh; background: url('/pattern.svg') center top / 400px; }
 h1 { font-family: var(--font-serif); font-size: 2rem; line-height: 1.1; font-weight: 700; margin: 0; }
 h2 { font-family: var(--font-serif); font-size: 1.4rem; line-height: 1.2; font-weight: 700; margin: 0; }
 p { margin: 0; }
@@ -216,11 +217,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   .detail-layout { grid-template-columns: 1fr; }
   .event-row { grid-template-columns: 1fr; gap: 0.25rem; }
   .user .muted { display: none; }
-  /* Top bar: the nav stays on one line and never widens the page. "Account" shows as its icon. */
-  .topbar nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .topbar nav::-webkit-scrollbar { display: none; }
-  .topbar nav a { flex-shrink: 0; padding-inline: 0.6rem; }
-  .topbar nav .account-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Filter rows: one line that scrolls left and right */
   .chip-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 2px; }
   .chip-row::-webkit-scrollbar { display: none; }
@@ -231,6 +227,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 /* Printing an event page prints just its QR code for table cards. Browsers drop background
    colours when printing, so switch back to dark ink on white paper. */
 @media print {
+  body { background: none; }
   :root {
     --bg: #ffffff; --surface: #ffffff; --text: #131716; --muted: #5f6b64; --border: #ffffff;
     color-scheme: light;

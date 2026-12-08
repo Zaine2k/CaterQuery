@@ -2,11 +2,12 @@
 -- Run after schema.sql. Safe to run again: everything uses CREATE OR REPLACE.
 --
 -- Contents
---   Views       user_account, dish_allergen, tag_list, dish_tag_list
+--   Views       user_account, dish_allergen, tag_list, dish_tag_list, booking_need_list
 --   Accounts    register_client, create_staff_account, update_account, change_password,
 --               delete_account, authenticate_user, enforce_single_role (trigger)
 --   Dishes      search_dishes, get_dish_allergens
---   Bookings    request_booking, approve_booking, reject_booking, create_event_for_client
+--   Bookings    request_booking, approve_booking, reject_booking, create_event_for_client,
+--               set_dietary_needs, get_menu_coverage
 --   Events      assign_staff_to_event, complete_past_events
 --   Menus       set_menu_dishes, get_public_menu, touch_menu (trigger)
 --   Payments    record_credit_card_payment, record_apple_pay_payment
@@ -52,6 +53,12 @@ CREATE OR REPLACE VIEW dish_tag_list AS
 SELECT dish_id, dietary_category_id AS tag_id FROM dish_has_dietary_category
 UNION ALL
 SELECT dish_id, 1000 + allergen_id FROM dish_allergen;
+
+-- The dietary needs of each booking's guests, as the same tags.
+CREATE OR REPLACE VIEW booking_need_list AS
+SELECT booking_id, dietary_category_id AS tag_id, guest_count FROM booking_needs_dietary_category
+UNION ALL
+SELECT booking_id, 1000 + allergen_id, guest_count FROM booking_avoids_allergen;
 
 -- ============================================================
 -- ACCOUNTS
@@ -290,7 +297,8 @@ END;
 $$;
 
 -- An admin accepts a pending booking: the booking becomes APPROVED, the event CONFIRMED,
--- and the event gets its (empty) menu and QR token.
+-- and the event gets its menu and QR token. If the admin has not built a menu yet, it starts
+-- with the dishes the client asked for.
 CREATE OR REPLACE PROCEDURE approve_booking(p_booking_id INT, p_admin_id INT)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -314,6 +322,13 @@ BEGIN
     INSERT INTO menu (event_id, menu_title)
     SELECT v_event_id, event_name || ' Menu' FROM event WHERE event_id = v_event_id
     ON CONFLICT (event_id) DO NOTHING;
+
+    IF NOT EXISTS (SELECT 1 FROM menu_includes_dish WHERE event_id = v_event_id) THEN
+        INSERT INTO menu_includes_dish (menu_id, event_id, dish_id)
+        SELECT m.menu_id, m.event_id, r.dish_id
+        FROM menu m JOIN booking_requests_dish r ON r.booking_id = p_booking_id
+        WHERE m.event_id = v_event_id;
+    END IF;
 END;
 $$;
 
@@ -368,6 +383,64 @@ BEGIN
 
     RETURN v_event_id;
 END;
+$$;
+
+-- Replaces the dietary needs of an event's guests. The two arrays line up: p_guest_counts[1]
+-- guests have the need p_tag_ids[1], and so on. Tag ids are the ones in tag_list.
+CREATE OR REPLACE PROCEDURE set_dietary_needs(p_event_id INT, p_tag_ids INT[], p_guest_counts INT[])
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_booking_id INT;
+    v_guests     INT;
+BEGIN
+    SELECT b.booking_id, e.expected_guest_count INTO v_booking_id, v_guests
+    FROM event e JOIN booking b ON b.event_id = e.event_id
+    WHERE e.event_id = p_event_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Event % has no booking', p_event_id;
+    ELSIF v_guests < ANY (p_guest_counts) THEN
+        RAISE EXCEPTION 'A dietary need cannot cover more than the % expected guests', v_guests;
+    END IF;
+
+    DELETE FROM booking_needs_dietary_category WHERE booking_id = v_booking_id;
+    DELETE FROM booking_avoids_allergen        WHERE booking_id = v_booking_id;
+
+    INSERT INTO booking_needs_dietary_category (booking_id, dietary_category_id, guest_count)
+    SELECT v_booking_id, n.tag_id, n.guests
+    FROM unnest(p_tag_ids, p_guest_counts) AS n (tag_id, guests) WHERE n.tag_id <= 1000;
+
+    INSERT INTO booking_avoids_allergen (booking_id, allergen_id, guest_count)
+    SELECT v_booking_id, n.tag_id - 1000, n.guests
+    FROM unnest(p_tag_ids, p_guest_counts) AS n (tag_id, guests) WHERE n.tag_id > 1000;
+END;
+$$;
+
+-- For each dietary need of an event's guests: how many mains, and how many dishes in all,
+-- on its menu suit them. suitable_mains = 0 means those guests have no main they can eat.
+-- A dish with no ingredients entered never counts as free from an allergen.
+-- Each need is checked on its own: a guest who is both halal and nut free is not combined.
+CREATE OR REPLACE FUNCTION get_menu_coverage(p_event_id INT)
+RETURNS TABLE (tag_id INT, name VARCHAR, kind TEXT, guest_count INT, suitable_mains INT, suitable_dishes INT)
+LANGUAGE sql STABLE AS $$
+    SELECT t.tag_id, t.name, t.kind, n.guest_count,
+           (count(d.dish_id) FILTER (WHERE d.course = 'MAIN'))::INT,
+           count(d.dish_id)::INT
+    FROM booking b
+    JOIN booking_need_list n ON n.booking_id = b.booking_id
+    JOIN tag_list t          ON t.tag_id = n.tag_id
+    LEFT JOIN menu_includes_dish mid ON mid.event_id = b.event_id
+         AND CASE t.kind
+             WHEN 'diet' THEN
+                 EXISTS (SELECT 1 FROM dish_tag_list dt WHERE dt.dish_id = mid.dish_id AND dt.tag_id = t.tag_id)
+             ELSE
+                 EXISTS (SELECT 1 FROM dish_contains_ingredient dci WHERE dci.dish_id = mid.dish_id)
+                 AND NOT EXISTS (SELECT 1 FROM dish_tag_list dt WHERE dt.dish_id = mid.dish_id AND dt.tag_id = t.tag_id)
+             END
+    LEFT JOIN dish d ON d.dish_id = mid.dish_id
+    WHERE b.event_id = p_event_id
+    GROUP BY t.tag_id, t.name, t.kind, n.guest_count
+    ORDER BY t.kind DESC, t.name;
 $$;
 
 -- ============================================================

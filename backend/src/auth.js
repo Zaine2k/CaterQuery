@@ -94,7 +94,7 @@ export function adminWrites(req, res, next) {
 
 // Middleware: staff never receive money. Strips prices and event totals from any JSON
 // this route sends to a staff member, so the rule holds for every endpoint it is mounted on.
-const MONEY_KEYS = new Set(['pricePerGuest', 'estimate', 'paid', 'balance', 'unpricedCount']);
+const MONEY_KEYS = new Set(['pricePerGuest', 'quotedPricePerGuest', 'estimate', 'paid', 'balance', 'unpricedCount']);
 const stripMoney = (value) => {
   if (Array.isArray(value)) return value.map(stripMoney);
   if (value && typeof value === 'object') {
