@@ -45,6 +45,11 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Something went wrong.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`CaterQuery API listening on http://localhost:${PORT}`);
-});
+// On Vercel the app is started for us (api/index.mjs). Everywhere else it listens on PORT.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`CaterQuery API listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
