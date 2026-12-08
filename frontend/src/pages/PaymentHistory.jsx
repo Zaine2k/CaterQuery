@@ -17,7 +17,7 @@ export default function PaymentHistory() {
     api.myPayments().then((p) => setPayments(p ?? [])).catch((err) => { setError(err.message); setPayments([]); });
   }, []);
 
-  if (!payments) return <Loading />;
+  if (!payments) return <Loading banner />;
   const total = payments.filter((p) => p.status === 'COMPLETED').reduce((sum, p) => sum + p.amount, 0);
 
   return (

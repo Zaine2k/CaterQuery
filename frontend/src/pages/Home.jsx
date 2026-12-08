@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LayoutDashboard, SlidersHorizontal } from 'lucide-react';
 import { getPublicDishes } from '../api/publicMenu';
 import { useAuth } from '../lib/auth';
 import { suits } from '../lib/dietary';
 import { photoAt, toggle } from '../lib/format';
 import {
-  AllergenIcon, Button, ButtonLink, DietIcon, DishDetail, DishPhoto, EmptyState, LogoMark, PillTabs, SearchInput,
+  AllergenIcon, Button, ButtonLink, DietIcon, DishDetail, DishPhoto, EmptyState, Loading, LogoMark, PillTabs, ProfileMenu, SearchInput,
   SpiceMeter, TextButton,
 } from '../components';
 import { courseKey, groupByCourse } from '../components/dishes/courses';
@@ -140,17 +140,22 @@ function Menu({ dishes, tags, onOpen }) {
   );
 }
 
-// Public homepage for people thinking of booking. Signed-in users go straight to their events.
+// Homepage for everyone. Signed-in users also get a Dashboard button and their profile menu.
 export default function Home() {
   const { user } = useAuth();
   const [menu, setMenu] = useState(null); // stays null if the dishes cannot be loaded; the rest of the page still works
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
-    if (!user) getPublicDishes().then(setMenu).catch(() => {});
-  }, [user]);
+    getPublicDishes().then(setMenu).catch(() => setFailed(true));
+  }, []);
 
-  if (user) return <Navigate to="/events" replace />;
+  // Clients book straight away. Visitors sign up (or in) first, then land on the booking form.
+  const canBook = !user || user.role === 'client';
+  const book = user
+    ? <ButtonLink to="/bookings/new" variant="primary">Book an event</ButtonLink>
+    : <ButtonLink to="/register" state={{ from: '/bookings/new' }} variant="primary">Book an event</ButtonLink>;
 
   const dishes = menu?.dishes ?? [];
   const plates = mixCourses(dishes.filter((d) => d.photoUrl && courseKey(d) !== 'DRINK')).slice(0, 6);
@@ -169,8 +174,17 @@ export default function Home() {
           </nav>
         )}
         <div className="actions push">
-          <ButtonLink to="/login">Sign in</ButtonLink>
-          <ButtonLink to="/register" variant="primary">Sign up</ButtonLink>
+          {user ? (
+            <>
+              <ButtonLink to="/events" variant="primary"><LayoutDashboard size={18} aria-hidden="true" />Dashboard</ButtonLink>
+              <ProfileMenu />
+            </>
+          ) : (
+            <>
+              <ButtonLink to="/login">Sign in</ButtonLink>
+              <ButtonLink to="/register" variant="primary">Sign up</ButtonLink>
+            </>
+          )}
         </div>
       </header>
 
@@ -189,13 +203,14 @@ export default function Home() {
           <LogoMark width={150} bg="var(--hero)" label="" />
           <h1 className="brand">Cater<span>Query</span></h1>
           <div className="actions">
-            <ButtonLink to="/register" variant="primary">Book an event</ButtonLink>
+            {canBook ? book : <ButtonLink to="/events" variant="primary">Go to dashboard</ButtonLink>}
             {dishes.length > 0 && <a className="btn" href="#menu">See the menu</a>}
           </div>
         </div>
       </section>
 
       <main>
+        {!menu && !failed && <Loading rows={3} />}
         <Popular dishes={dishes} onOpen={setOpen} />
         {dishes.length > 0 && <Menu dishes={dishes} tags={menu.tags} onOpen={setOpen} />}
 
@@ -206,7 +221,7 @@ export default function Home() {
             <li><strong>We plan the menu</strong>Once we approve your event, see its dishes and cost in your account.</li>
             <li><strong>Guests scan and eat</strong>A QR code on the table opens the menu, with ingredients and allergens.</li>
           </ol>
-          <ButtonLink to="/register" variant="primary">Book an event</ButtonLink>
+          {canBook && book}
         </section>
       </main>
 
@@ -216,8 +231,17 @@ export default function Home() {
           <span className="brand-word">Cater<span>Query</span></span>
         </span>
         <nav aria-label="Account">
-          <Link to="/login">Sign in</Link>
-          <Link to="/register">Create an account</Link>
+          {user ? (
+            <>
+              <Link to="/events">Dashboard</Link>
+              <Link to="/account">My account</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Sign in</Link>
+              <Link to="/register">Create an account</Link>
+            </>
+          )}
         </nav>
       </footer>
       {open && <DishDetail dish={open} tags={menu.tags} ingredients={menu.ingredients} onClose={() => setOpen(null)} />}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { today, toggle } from '../lib/format';
+import { useFeedback } from '../lib/feedback';
+import { formatMoney, today, toggle } from '../lib/format';
 import { Button, ButtonLink, Card, Chip, DietaryNeedsInput, DishBrowser, ErrorText, Field, FormActions, PageHeader, ServiceStyleInput } from '../components';
 
 const EMPTY = { name: '', date: '', startTime: '', endTime: '', guestCount: '', venue: '', description: '', dietaryNeeds: [], serviceStyle: null, requestedDishIds: [] };
@@ -12,6 +13,7 @@ const TYPES = ['Wedding', 'Corporate lunch', 'Birthday', 'Engagement', 'Graduati
 // A client asks for an event. It shows up on their events list as Pending until an admin answers.
 export default function BookingForm() {
   const navigate = useNavigate();
+  const { toast } = useFeedback();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [tags, setTags] = useState([]);
@@ -31,6 +33,7 @@ export default function BookingForm() {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const picked = dishes.filter((d) => form.requestedDishIds.includes(d.id));
+  const rough = picked.reduce((sum, d) => sum + Number(d.pricePerGuest ?? 0), 0) * (Number(form.guestCount) || 0);
   const toggleDish = (dish) => setForm({ ...form, requestedDishIds: toggle(form.requestedDishIds, dish.id) });
 
   async function submit(e) {
@@ -41,6 +44,7 @@ export default function BookingForm() {
     setBusy(true);
     try {
       const event = await api.requestBooking({ ...form, guestCount: Number(form.guestCount) });
+      toast('Request sent');
       navigate(`/events/${event.id}`);
     } catch (err) {
       setError(err.message);
@@ -50,7 +54,7 @@ export default function BookingForm() {
 
   return (
     <form onSubmit={submit} className="stack">
-      <PageHeader title="Request an event" back={{ to: '/events', label: 'My events' }} />
+      <PageHeader title="Request an event" back={{ to: '/events', label: 'Dashboard' }} />
       <p className="muted">Tell us about your event. We will review the request, and once it is approved you can see its menu and pay here.</p>
 
       <Card as="section" className="form-grid">
@@ -99,7 +103,10 @@ export default function BookingForm() {
             {picked.map((d) => <Chip key={d.id} on onClick={() => toggleDish(d)}>{d.name} ×</Chip>)}
           </div>
         )}
-        <DishBrowser showPrice dishes={dishes} tags={tags} onSelect={toggleDish} isSelected={(d) => form.requestedDishIds.includes(d.id)} />
+        {rough > 0 && (
+          <p><strong>About {formatMoney(rough)}</strong> <span className="muted">if all {form.guestCount} guests have one of each.</span></p>
+        )}
+        <DishBrowser byCourse showPrice dishes={dishes} tags={tags} onSelect={toggleDish} isSelected={(d) => form.requestedDishIds.includes(d.id)} />
       </Card>
 
       <div ref={errorRef}><ErrorText>{error}</ErrorText></div>

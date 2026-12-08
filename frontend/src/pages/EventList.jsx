@@ -1,23 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
+import { useFeedback } from '../lib/feedback';
 import {
-  CalendarClock, CalendarDays, ChefHat, Check, CreditCard, History, Inbox, Plus, Receipt, Users, Wallet, X,
+  CalendarClock, CalendarDays, ChefHat, Check, CreditCard, History, Inbox, List, Plus, SearchX, Receipt, Users, Wallet, X,
 } from 'lucide-react';
 import { formatDate, formatMoney, relativeDays, today } from '../lib/format';
 import {
-  Banner, Button, ButtonLink, EmptyState, ErrorText, EventRow, Loading, NextEvent, PillTabs, StatGrid, StatTile, TextButton,
+  Banner, Button, ButtonLink, EmptyState, ErrorText, EventCalendar, EventRow, Loading, NextEvent, PillTabs, SearchInput, StatGrid, StatTile, TextButton,
 } from '../components';
 
 // The first page after signing in: a dashboard for each role.
 export default function EventList() {
   const { user } = useAuth();
+  const { toast, ask } = useFeedback();
   const [events, setEvents] = useState(null);
   const [dishes, setDishes] = useState([]); // only for the food photos, so the page works without them
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [mineOnly, setMineOnly] = useState(user.role === 'staff');
   const [showOld, setShowOld] = useState(false);
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState('list');
 
   const load = useCallback(
     () => api.events().then((e) => { setEvents(e ?? []); setError(''); }).catch((err) => setError(err.message)),
@@ -27,11 +31,12 @@ export default function EventList() {
   useEffect(() => { api.dishes().then((d) => setDishes(d ?? [])).catch(() => {}); }, []);
 
   async function decide(event, action) {
-    if (action === 'reject' && !confirm(`Reject "${event.name}"?`)) return;
+    if (action === 'reject' && !(await ask({ title: `Reject ${event.name}?`, action: 'Reject' }))) return;
     setBusyId(event.id);
     setError('');
     try {
       await (action === 'approve' ? api.approveEvent(event.id, user.roleId) : api.rejectEvent(event.id, user.roleId));
+      toast(action === 'approve' ? 'Request approved' : 'Request rejected');
       await load();
     } catch (err) {
       setError(err.message);
@@ -40,7 +45,7 @@ export default function EventList() {
     }
   }
 
-  if (!events) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
+  if (!events) return error ? <ErrorText>{error}</ErrorText> : <Loading banner />;
 
   let list = events;
   if (user.role === 'client') list = list.filter((e) => e.clientId === user.roleId);
@@ -74,6 +79,13 @@ export default function EventList() {
   const next = upcoming.find((e) => e.status === 'CONFIRMED');
   const others = upcoming.filter((e) => e !== next);
   const nextFood = dishes.filter((d) => next?.dishIds.includes(d.id));
+
+  // Search and calendar cover everything this person can see, past events included.
+  const visible = list.filter((e) => user.role !== 'staff' || e.status !== 'REQUESTED');
+  const q = search.trim().toLowerCase();
+  const found = q
+    ? visible.filter((e) => `${e.name} ${e.clientName ?? ''} ${e.venue ?? ''}`.toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date))
+    : [];
 
   const group = (items, old) => (
     <ul className={`event-list ${old ? 'past' : ''}`}>
@@ -116,6 +128,27 @@ export default function EventList() {
         )}
       </StatGrid>
 
+      {user.role === 'staff' && (
+        <PillTabs
+          label="Which events" value={mineOnly} onChange={setMineOnly}
+          options={[{ id: true, label: 'Assigned to me' }, { id: false, label: 'All events' }]}
+        />
+      )}
+
+      <div className="event-tools">
+        <SearchInput placeholder={isClient ? 'Search by event or venue' : 'Search by event, client or venue'} value={search} onChange={setSearch} />
+        <PillTabs
+          label="View" value={view} onChange={(v) => { setView(v); setSearch(''); }}
+          options={[{ id: 'list', label: 'List', icon: <List size={18} /> }, { id: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> }]}
+        />
+      </div>
+
+      {q ? (
+        found.length ? group(found) : <EmptyState icon={SearchX} title={`No events match "${search.trim()}"`} />
+      ) : view === 'calendar' ? (
+        <EventCalendar events={visible.filter((e) => e.status !== 'CANCELLED')} showBalance={isAdmin || isClient} />
+      ) : (
+      <>
       {isAdmin && requests.length > 0 && (
         <section className="dash-section">
           <h2><Inbox size={22} aria-hidden="true" />Booking requests</h2>
@@ -135,13 +168,6 @@ export default function EventList() {
             ))}
           </ul>
         </section>
-      )}
-
-      {user.role === 'staff' && (
-        <PillTabs
-          label="Which events" value={mineOnly} onChange={setMineOnly}
-          options={[{ id: true, label: 'Assigned to me' }, { id: false, label: 'All events' }]}
-        />
       )}
 
       {next && (
@@ -176,6 +202,8 @@ export default function EventList() {
           </TextButton>
           {showOld && group(rest, true)}
         </section>
+      )}
+      </>
       )}
     </>
   );

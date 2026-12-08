@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Button, ErrorText, Field, LogoMark } from '../components';
 
 // Sign up for a client account. Staff and admin accounts are created by the business.
 export default function Register() {
   const { user, register } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/events" replace />;
+  // Signed up: on to the page they were after, or the homepage.
+  if (user) return <Navigate to={location.state?.from || '/'} replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -24,7 +25,6 @@ export default function Register() {
     try {
       const { confirm, ...account } = form;
       await register(account);
-      navigate('/events', { replace: true });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -59,7 +59,7 @@ export default function Register() {
         </Field>
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
-        <p className="muted">Already have an account? <Link to="/login">Sign in</Link></p>
+        <p className="muted">Already have an account? <Link to="/login" state={location.state}>Sign in</Link></p>
       </form>
     </div>
   );

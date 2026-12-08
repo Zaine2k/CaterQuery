@@ -1,13 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, CalendarX, ChefHat, ChevronDown, Mail, Pencil, Phone, Plus, Trash2, UserRound, Users, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarX, ChefHat, ChevronDown, Mail, Pencil, Phone, Plus, SearchX, Trash2, UserRound, Users, Wallet } from 'lucide-react';
 import { api } from '../api';
+import { useFeedback } from '../lib/feedback';
 import { formatDate, formatMoney } from '../lib/format';
 import {
-  Avatar, Banner, Button, Card, EmptyState, ErrorText, Field, IconText, Loading, Modal, PillTabs,
+  Avatar, Banner, Button, Card, EmptyState, ErrorText, Field, IconText, Loading, Modal, PillTabs, SearchInput,
 } from '../components';
 
 const EMPTY = { firstName: '', lastName: '', email: '', phone: '', password: '' };
+
+const SORTS = {
+  az: { label: 'First name, A to Z', compare: (a, b) => a.name.localeCompare(b.name) },
+  za: { label: 'First name, Z to A', compare: (a, b) => b.name.localeCompare(a.name) },
+  last: { label: 'Last name, A to Z', compare: (a, b) => a.lastName.localeCompare(b.lastName) || a.name.localeCompare(b.name) },
+};
+
+// Matches a name, email or phone number. Phone numbers match however they are typed.
+function matches(person, search) {
+  const text = search.trim().toLowerCase();
+  if (`${person.name} ${person.email}`.toLowerCase().includes(text)) return true;
+  const digits = text.replace(/[\s()+.-]/g, '');
+  return /^\d+$/.test(digits) && (person.phone ?? '').replace(/\D/g, '').includes(digits);
+}
 
 // Add or edit one client or staff member, in a dialog.
 function PersonForm({ kind, person, onSaved, onClose }) {
@@ -108,7 +123,7 @@ function PersonCard({ kind, person, onEdit, onRemove }) {
       {open && (
         <>
           <ErrorText>{error}</ErrorText>
-          {!events && !error && <Loading />}
+          {!events && !error && <Loading rows={1} />}
           {events && events.length === 0 && <EmptyState icon={CalendarX} title="No events yet" />}
           {events && events.length > 0 && (
             <ul className="event-list">
@@ -139,8 +154,11 @@ function PersonCard({ kind, person, onEdit, onRemove }) {
 // Admin: everyone with an account. Add, edit and remove clients and staff.
 export default function PeopleList() {
   const [params, setParams] = useSearchParams();
+  const { toast, ask } = useFeedback();
   const kind = params.get('show') === 'staff' ? 'staff' : 'client';
   const [people, setPeople] = useState(null);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('az');
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(undefined); // undefined: closed, null: adding, object: editing
 
@@ -153,10 +171,11 @@ export default function PeopleList() {
   useEffect(() => { load(); }, [load]);
 
   async function remove(person) {
-    if (!confirm(`Remove ${person.name}? They will no longer be able to sign in.`)) return;
+    if (!(await ask({ title: `Remove ${person.name}?`, text: 'They will no longer be able to sign in.', action: 'Remove' }))) return;
     setError('');
     try {
       await (kind === 'staff' ? api.deleteStaff(person.id) : api.deleteClient(person.id));
+      toast(`${person.name} removed`);
       load();
     } catch (err) {
       setError(err.message);
@@ -164,6 +183,7 @@ export default function PeopleList() {
   }
 
   const noun = kind === 'staff' ? 'staff member' : 'client';
+  const shown = (people ?? []).filter((p) => matches(p, search)).sort(SORTS[sort].compare);
   return (
     <>
       <Banner title="People" text="Everyone with an account." plate={<Users size={44} />}>
@@ -176,14 +196,22 @@ export default function PeopleList() {
           { id: 'staff', label: 'Staff', icon: <ChefHat size={18} /> },
         ]}
       />
+      <div className="people-tools">
+        <SearchInput placeholder={`Search ${kind === 'staff' ? 'staff' : 'clients'} by name, email or phone`} value={search} onChange={setSearch} />
+        <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+          {Object.entries(SORTS).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </div>
       <ErrorText>{error}</ErrorText>
       {!people ? <Loading /> : people.length === 0 && !error ? (
         <EmptyState icon={Users} title={`No ${kind === 'staff' ? 'staff' : 'clients'} yet`}>
           {kind === 'staff' ? 'Add your staff here so they can be assigned to events.' : 'Clients appear here when they sign up, or you can add one.'}
         </EmptyState>
+      ) : people.length > 0 && shown.length === 0 ? (
+        <EmptyState icon={SearchX} title={`No ${kind === 'staff' ? 'staff' : 'clients'} match "${search.trim()}"`} />
       ) : (
         <div className="people-grid">
-          {people.map((p) => <PersonCard key={p.id} kind={kind} person={p} onEdit={setEditing} onRemove={remove} />)}
+          {shown.map((p) => <PersonCard key={p.id} kind={kind} person={p} onEdit={setEditing} onRemove={remove} />)}
         </div>
       )}
       {editing !== undefined && (
@@ -191,7 +219,7 @@ export default function PeopleList() {
           kind={kind}
           person={editing}
           onClose={() => setEditing(undefined)}
-          onSaved={() => { setEditing(undefined); load(); }}
+          onSaved={() => { toast(editing ? 'Changes saved' : 'Account added'); setEditing(undefined); load(); }}
         />
       )}
     </>

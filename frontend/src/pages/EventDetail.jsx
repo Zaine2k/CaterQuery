@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { CalendarDays, ChefHat, Check, ClipboardList, Clock, MapPin, Pencil, Receipt, Trash2, User, Users, X } from 'lucide-react';
+import { CalendarDays, ChefHat, Check, ClipboardList, Clock, Copy, MapPin, Pencil, Receipt, Trash2, User, Users, X } from 'lucide-react';
+import { useFeedback } from '../lib/feedback';
 import { byId, formatDate, formatMoney } from '../lib/format';
 import {
   Avatar, AvatarGroup, Button, ButtonLink, Card, DietaryNeedsList, EmptyState, ErrorText, FactList, IconText, Loading, MenuView,
@@ -29,6 +30,7 @@ export default function EventDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast, ask } = useFeedback();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const isAdmin = user.role === 'admin';
@@ -56,10 +58,11 @@ export default function EventDetail() {
     return <><ErrorText>{error}</ErrorText><p>Event not found. <Link to="/events">Back to events</Link></p></>;
   }
 
-  async function run(action) {
+  async function run(action, done) {
     setError('');
     try {
       await action();
+      toast(done);
       await load();
     } catch (err) {
       setError(err.message);
@@ -67,27 +70,47 @@ export default function EventDetail() {
   }
 
   async function remove() {
-    if (!confirm(`Delete "${event.name}"?`)) return;
+    if (!(await ask({ title: `Delete ${event.name}?`, text: 'This cannot be undone.', action: 'Delete' }))) return;
     setError('');
     try {
       await api.deleteEvent(event.id);
+      toast('Event deleted');
       navigate('/events');
     } catch (err) {
       setError(err.message);
     }
   }
 
-  const changeStatus = (status, text) => {
-    if (confirm(text)) run(() => api.setEventStatus(event.id, status));
+  // Asks first, then does it. question: see lib/feedback.jsx
+  const confirmThen = async (question, action, done) => {
+    if (await ask(question)) run(action, done);
   };
-
-  const cancelRequest = () => {
-    if (confirm(`Cancel your request for "${event.name}"?`)) run(() => api.cancelBooking(event.id));
-  };
+  const complete = () => confirmThen(
+    { title: `Mark ${event.name} as completed?`, action: 'Mark completed', danger: false },
+    () => api.setEventStatus(event.id, 'COMPLETED'), 'Event completed',
+  );
+  const cancelEvent = () => confirmThen(
+    { title: `Cancel ${event.name}?`, text: 'Its QR menu will stop working.', action: 'Cancel event', cancel: 'Keep event' },
+    () => api.setEventStatus(event.id, 'CANCELLED'), 'Event cancelled',
+  );
+  const reject = () => confirmThen(
+    { title: `Reject ${event.name}?`, action: 'Reject' },
+    () => api.rejectEvent(event.id, user.roleId), 'Request rejected',
+  );
+  const cancelRequest = () => confirmThen(
+    { title: `Cancel your request for ${event.name}?`, action: 'Cancel request', cancel: 'Keep request' },
+    () => api.cancelBooking(event.id), 'Request cancelled',
+  );
   const canPay = isClient && event.bookingStatus === 'APPROVED';
 
   // Until the admin builds a menu, a request shows the dishes the client asked for.
   const wished = event.status === 'REQUESTED' && !event.dishIds.length && event.requestedDishIds.length > 0;
+
+  // Without a menu or a quote there is no price yet, only a rough one from the requested dishes.
+  const noPrice = !event.dishIds.length && event.quotedPricePerGuest == null;
+  const roughPrice = wished
+    ? dishes.filter((d) => event.requestedDishIds.includes(d.id)).reduce((sum, d) => sum + Number(d.pricePerGuest ?? 0), 0) * event.guestCount
+    : 0;
   const showPeople = user.role !== 'client';
   const staffNames = event.staffIds.map((s) => staff[s]?.name).filter(Boolean);
   const showPrice = isAdmin || isClient; // never staff
@@ -97,22 +120,23 @@ export default function EventDetail() {
 
   return (
     <>
-      <PageHeader title={event.name} back={{ to: '/events', label: 'Events' }}>
+      <PageHeader title={event.name} back={{ to: '/events', label: 'Dashboard' }}>
         {isAdmin && (
           <>
             {event.status === 'REQUESTED' && (
               <>
-                <Button variant="primary" onClick={() => run(() => api.approveEvent(event.id, user.roleId))}>{ico(Check)}Approve</Button>
-                <Button variant="danger" onClick={() => run(() => api.rejectEvent(event.id, user.roleId))}>{ico(X)}Reject</Button>
+                <Button variant="primary" onClick={() => run(() => api.approveEvent(event.id, user.roleId), 'Request approved')}>{ico(Check)}Approve</Button>
+                <Button variant="danger" onClick={reject}>{ico(X)}Reject</Button>
               </>
             )}
             {event.status === 'CONFIRMED' && (
               <>
-                <Button onClick={() => changeStatus('COMPLETED', `Mark "${event.name}" as completed?`)}>Mark completed</Button>
-                <Button onClick={() => changeStatus('CANCELLED', `Cancel "${event.name}"?`)}>Cancel event</Button>
+                <Button onClick={complete}>Mark completed</Button>
+                <Button onClick={cancelEvent}>Cancel event</Button>
               </>
             )}
             <ButtonLink to={`/events/${event.id}/edit`}>{ico(Pencil)}Edit</ButtonLink>
+            <ButtonLink to={`/events/new?from=${event.id}`}>{ico(Copy)}Duplicate</ButtonLink>
             <Button variant="danger" onClick={remove}>{ico(Trash2)}Delete</Button>
           </>
         )}
@@ -164,7 +188,19 @@ export default function EventDetail() {
         </Card>
       )}
 
-      {canSeePayments && event.estimate != null && (
+      {canSeePayments && noPrice && (event.status !== 'CANCELLED' || event.paid > 0) && (
+        <Card title="Cost" className="stack no-print">
+          {roughPrice > 0 ? (
+            <>
+              <p><strong>About {money(roughPrice)}</strong></p>
+              <p className="muted">If all {event.guestCount} guests have one of each dish requested. The price is confirmed when the request is approved.</p>
+            </>
+          ) : <p>{isClient ? "We'll confirm your price once the menu is planned." : 'No price yet. Add dishes to the menu, or a quoted price per guest.'}</p>}
+          {event.paid > 0 && <p>Paid so far: {money(event.paid)}</p>}
+        </Card>
+      )}
+
+      {canSeePayments && !noPrice && event.estimate != null && (
         <Card title="Cost" className="stack no-print">
           <dl className="cost-grid">
             <div><dt>Estimate</dt><dd>{money(event.estimate)}</dd></div>

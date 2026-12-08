@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPublicMenu } from '../api/publicMenu';
-import { filterDishes, formatDate, toggle } from '../lib/format';
+import { filterDishes, formatDate, photoAt, toggle } from '../lib/format';
 import { DishDetail, DishGrid, EmptyState, Loading, LogoMark } from '../components';
 import '../styles/pages-extras.css';
 import './MenuPage.css';
@@ -153,10 +153,15 @@ function CourseMenu({ event, dishes, tags, ingredients }) {
   const [open, setOpen] = useState(null);
 
   const groups = groupByCourse(filterDishes(dishes, filter));
+  const plates = dishes.filter((d) => d.photoUrl && courseOf(d) !== 'drink').slice(0, 4);
   return (
     <div className="menu-body">
       {dishes.length > 0 && <MenuFilters tags={tags} value={filter} onChange={setFilter} />}
       <header className="menu-head">
+        {/* Plates of this event's food in the corners, like the homepage */}
+        <div className="menu-plates" aria-hidden="true">
+          {plates.map((d) => <img key={d.id} src={photoAt(d, 330).photoUrl} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />)}
+        </div>
         <h1>{event.name}</h1>
         <hr className="menu-rule" />
         <p className="muted">{formatDate(event.date)}{event.venue && ` · ${event.venue}`}</p>

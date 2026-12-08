@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { useFeedback } from '../lib/feedback';
 import { formatDate } from '../lib/format';
 import { Button, ButtonLink, Card, Chip, ErrorText, Field, FormActions, Loading, PageHeader } from '../components';
 
@@ -12,6 +13,7 @@ const money = (n) => Number(n).toLocaleString('en-CA', { style: 'currency', curr
 export default function PaymentForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { toast } = useFeedback();
   const [event, setEvent] = useState(undefined);
   const [paid, setPaid] = useState(0);
   const [method, setMethod] = useState('card');
@@ -60,6 +62,7 @@ export default function PaymentForm() {
           ? { eventId: event.id, amount: Number(amount), method, ...card }
           : { eventId: event.id, amount: Number(amount), method, lastFour },
       );
+      toast(`Payment of ${money(form.amount)} received`);
       navigate(backTo);
     } catch (err) {
       setError(err.message);

@@ -60,7 +60,6 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: g
 .topbar nav a { padding: 0.4rem 0.7rem; border-radius: var(--radius); color: var(--muted); text-decoration: none; font-weight: 500; }
 .topbar nav a:hover { color: var(--text); }
 .topbar nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.user { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
 
 /* Generic */
 .muted { color: var(--muted); font-size: 0.9rem; }
@@ -160,7 +159,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.3rem;
   padding: 0.85rem 1rem; min-width: 0; overflow: hidden;
 }
-.dish-body strong { font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dish-body strong { font-size: 1.1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .dish-body .muted { font-size: 0.9rem; line-height: 1.4; }
 .dish-body .clamp { -webkit-line-clamp: 1; line-clamp: 1; }
 .dish-body .badges { grid-row: 3; align-self: end; align-content: flex-start; min-width: 0; }
@@ -216,7 +215,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 @media (max-width: 640px) {
   .detail-layout { grid-template-columns: 1fr; }
   .event-row { grid-template-columns: 1fr; gap: 0.25rem; }
-  .user .muted { display: none; }
   /* Filter rows: one line that scrolls left and right */
   .chip-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-block: 2px; }
   .chip-row::-webkit-scrollbar { display: none; }

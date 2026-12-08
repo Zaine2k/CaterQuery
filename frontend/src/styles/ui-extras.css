@@ -136,6 +136,82 @@
 .service-style .pill-tabs { flex-wrap: wrap; }
 .pill-icon { display: inline-flex; }
 
+/* Profile menu, top right on every signed-in page. The bar stays above the page so the menu does too. */
+.app-bar { position: relative; z-index: 7; }
+.profile { position: relative; margin-left: auto; }
+.profile-button {
+  font: inherit; font-weight: 600; color: var(--text); background: none; border: 0; border-radius: 999px; cursor: pointer;
+  display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.5rem 0 0.25rem;
+}
+.profile-button:hover, .profile-button[aria-expanded='true'] { background: var(--accent-soft); }
+.profile-name { display: none; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 800px) { .profile-name { display: block; } }
+.profile-panel {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); width: 15rem; display: grid; padding: 0.4rem;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.45);
+}
+.profile-panel p { display: grid; padding: 0.5rem 0.7rem 0.7rem; overflow-wrap: anywhere; }
+.profile-panel a, .profile-panel button {
+  font: inherit; font-weight: 500; color: var(--text); background: none; border: 0; border-radius: 8px; text-decoration: none; text-align: left;
+  display: flex; align-items: center; gap: 0.7rem; min-height: 44px; padding: 0 0.7rem; cursor: pointer;
+}
+.profile-panel a:hover, .profile-panel button:hover { background: var(--accent-soft); }
+
+/* Saved messages: above the tab bar on phones, bottom middle elsewhere */
+.toast-area { position: fixed; inset: auto 1rem 2rem; z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+.toast {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1.2rem; border-radius: 999px; font-weight: 600;
+  background: #f2eee6; color: #111a16; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
+}
+.toast svg { color: #2f6b4a; flex-shrink: 0; }
+
+/* "Are you sure?" */
+.confirm {
+  width: min(400px, calc(100% - 2rem)); padding: 0; margin: auto; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px;
+}
+.confirm::backdrop { background: rgb(0 0 0 / 0.65); }
+.confirm-body { display: grid; gap: 0.75rem; padding: 1.5rem; }
+.confirm h2 { font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; }
+.confirm .actions { margin-top: 0.5rem; }
+.confirm .btn { flex: 1; min-height: 44px; }
+.btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
+.btn.danger-solid:hover { filter: brightness(1.08); }
+
+/* Grey shapes while a page loads */
+.skeletons { display: grid; gap: 0.9rem; position: relative; }
+.skeleton { height: 7rem; border-radius: 12px; background: var(--surface-raised); }
+.skeleton-banner { height: 10.5rem; border-radius: 16px; }
+
+/* Dashboard search, and the calendar */
+.event-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-top: 0.5rem; }
+.calendar { padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+.calendar-head .btn { width: 44px; min-height: 44px; padding: 0; }
+.dash-section .calendar-head svg { color: inherit; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.calendar-weekday { padding-block: 0.25rem; text-align: center; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.calendar-day {
+  font: inherit; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px; min-width: 0; min-height: 3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0.3rem 0.2rem;
+}
+.calendar-day b { font-weight: 500; line-height: 1.5rem; min-width: 1.5rem; text-align: center; }
+.calendar-day.today b { background: var(--accent); color: var(--on-accent); border-radius: 999px; font-weight: 700; }
+button.calendar-day { color: var(--text); background: var(--accent-soft); cursor: pointer; }
+button.calendar-day:hover, button.calendar-day[aria-pressed='true'] { border-color: var(--accent); }
+/* Phones have no room for names, so each event is a bar; the names are in the list below */
+.calendar-event { width: 70%; height: 5px; border-radius: 3px; background: var(--accent); font-size: 0; }
+.calendar-event.requested { background: var(--warn); }
+.calendar-event.completed { background: var(--muted); }
+.calendar-more { font-size: 0.7rem; line-height: 1; }
+
+/* Edit and Delete under each card on the Dishes page */
+.dish-card:has(.dish-actions) { display: flex; flex-direction: column; }
+.dish-card:has(.dish-actions) .dish-main { flex: 1; }
+.dish-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.75rem; border-top: 1px solid var(--border); }
+.dish-actions .btn { flex: 1; justify-content: center; min-height: 44px; }
+.dish-actions .error { flex-basis: 100%; margin: 0; }
+
 /* Green band with plates at its edge, like the homepage hero */
 .banner {
   position: relative; overflow: hidden; display: grid; align-items: center; min-height: 10.5rem;
@@ -203,6 +279,7 @@
 .stat-value { overflow-wrap: anywhere; }
 
 /* People and account */
+.people-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .people-grid, .account-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; align-items: start; }
 .person-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
 .person-card > .actions { gap: 0.4rem; }
@@ -226,14 +303,23 @@
   .stat-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .stat-tile { flex-direction: row; }
   .next-photos { height: 11rem; }
+  .people-tools { grid-template-columns: minmax(0, 1fr) 14rem; }
+  .event-tools { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .calendar { padding: 1.25rem; }
+  .calendar-day { min-height: 5.5rem; align-items: stretch; padding: 0.4rem; text-align: left; }
+  .calendar-day b { align-self: flex-start; }
+  .calendar-event {
+    width: auto; height: auto; padding: 0.1rem 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--on-accent);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .people-grid, .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .request .btn { flex: 0 1 auto; }
 }
 
 /* Phones: the main nav is a tab bar along the bottom, like a phone app */
 @media (max-width: 699px) {
+  .toast-area { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
   .app-bar { flex-wrap: nowrap; }
-  .app-bar .user .muted { display: none; }
   .app-bar nav {
     position: fixed; inset: auto 0 0; z-index: 6; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
     background: var(--surface); border-top: 1px solid var(--border);
@@ -254,5 +340,9 @@
   .banner-plates img, .banner-plate { animation: banner-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .banner-plates img:nth-child(2) { animation-delay: 0.1s; }
   .banner-plates img:nth-child(3) { animation-delay: 0.2s; }
+  .toast { animation: toast-in 0.25s ease-out; }
+  @keyframes toast-in { from { opacity: 0; translate: 0 1rem; } }
+  .skeleton { animation: skeleton 1.2s ease-in-out infinite alternate; }
+  @keyframes skeleton { to { opacity: 0.5; } }
   @keyframes banner-in { from { opacity: 0; transform: translateX(8rem) rotate(50deg); } }
 }

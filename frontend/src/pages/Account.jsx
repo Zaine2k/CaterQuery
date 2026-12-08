@@ -24,7 +24,7 @@ export default function Account() {
       .catch((err) => setError(err.message));
   }, []);
 
-  if (!form) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
+  if (!form) return error ? <ErrorText>{error}</ErrorText> : <Loading banner />;
 
   const set = (key) => (e) => { setForm({ ...form, [key]: e.target.value }); setSaved(''); };
   const setP = (key) => (e) => { setPw({ ...pw, [key]: e.target.value }); setPwSaved(''); };

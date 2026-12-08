@@ -3,9 +3,21 @@
 
 .qr-menu { min-height: 100vh; }
 
-/* Header: event name, a short sage rule (from the wordmark), date and venue.
-   Equal space above and below it, 3.5rem each (see the layout rules below for wider screens). */
-.qr-menu .menu-head { grid-area: head; justify-items: center; gap: 0.5rem; padding: 3.5rem 0; }
+/* Header: event name, a short sage rule (from the wordmark), date and venue, on a green band
+   with plates of the event's food in its corners. Edge to edge on phones, like the filter bar. */
+.qr-menu .menu-head {
+  grid-area: head; position: relative; overflow: hidden; justify-items: center; align-content: center; gap: 0.5rem;
+  min-height: 21rem; margin-inline: -1rem; padding: 6rem 1.5rem 5.5rem; background: #1d3429;
+}
+.qr-menu .menu-head > :not(.menu-plates) { position: relative; }
+.qr-menu .menu-plates img {
+  position: absolute; width: 8rem; height: 8rem; object-fit: cover; border-radius: 50%;
+  border: 0.5rem solid #f2eee6; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.4);
+}
+.qr-menu .menu-plates img:nth-child(1) { left: -2.5rem; top: -2.5rem; }
+.qr-menu .menu-plates img:nth-child(2) { right: -2.5rem; bottom: -2.5rem; }
+.qr-menu .menu-plates img:nth-child(3) { right: -2.5rem; top: -2.5rem; }
+.qr-menu .menu-plates img:nth-child(4) { left: -2.5rem; bottom: -2.5rem; }
 .qr-menu .menu-head h1 {
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 10vw, 3.75rem); line-height: 1; font-weight: 700;
@@ -24,10 +36,9 @@
 .qr-menu .menu-courses { grid-area: courses; --course-gap: 2.25rem; display: grid; gap: var(--course-gap); min-width: 0; }
 
 /* "EVENT MENU": a muted label centered over the courses, closer to the first one than the
-   usual space between courses, with a line above it separating the event info from the menu */
+   usual space between courses */
 .qr-menu .menu-label {
   grid-area: label; margin: 0 0 1rem; padding-top: 2rem; text-align: center;
-  border-top: 1px solid var(--border); /* same as the line under the filter bar */
   font-family: var(--font-display); /* same font as the event title */
   font-size: 1.6rem; /* same size as the course headings */
   font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
@@ -113,14 +124,15 @@
 /* Wider screens: the event header across the top, then the divider and "EVENT MENU" centered
    across both columns, then the filters as a column on the left of the dishes that stays in
    view, its top level with the first course heading.
-   Header space: main's 1.25rem top padding plus 2.25rem above. */
+   */
 @media (min-width: 900px) {
   .qr-menu .menu-page { max-width: 1040px; }
   .qr-menu .menu-body {
     grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: 'head head' 'label label' 'filters courses';
     column-gap: 2.5rem; align-items: start;
   }
-  .qr-menu .menu-head { padding-top: 2.25rem; }
+  .qr-menu .menu-head { min-height: 18rem; margin-inline: 0; padding: 3rem 13rem; border-radius: 16px; }
+  .qr-menu .menu-plates img { width: 10.5rem; height: 10.5rem; border-width: 0.6rem; }
   .qr-menu .menu-filters { top: 1rem; margin: 0; border: 0; background: none; }
   .qr-menu .menu-filters-list {
     flex-direction: column; align-items: stretch; gap: 1.25rem; padding: 0; overflow: visible;

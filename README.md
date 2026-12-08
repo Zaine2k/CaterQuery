@@ -51,18 +51,19 @@ The demo data has four events: two upcoming and confirmed, one completed, and on
 
 The app has three kinds of account (admin, staff and client) and a public menu page for guests, who need no account. Everything works on a phone, and almost everything is done by tapping rather than typing.
 
-The homepage (http://localhost:5173) is for people thinking of booking: it shows the popular dishes (the ones on the most event menus) and the whole menu, which they can narrow by course, diet, allergens, spice or search, then **Book an event** to create an account. Signed-in users go straight to their events.
+The homepage (http://localhost:5173) is for people thinking of booking: it shows the popular dishes (the ones on the most event menus) and the whole menu, which they can narrow by course, diet, allergens, spice or search, then **Book an event** to create an account and go on to the booking form. Signing in brings you back to the homepage, where **Sign in** and **Sign up** are replaced by a **Dashboard** button and your profile.
 
-Every signed-in user has the same top bar: the pages for their role, **Account**, and **Sign out**. On a phone the pages are a tab bar along the bottom of the screen.
+Every signed-in user has the same top bar: the pages for their role (**Dashboard** first) and their profile at the top right, which opens links to the homepage, the dashboard and **My account**, and **Sign out**. The logo also goes to the homepage. On a phone the pages are a tab bar along the bottom of the screen.
 
 ### Admin
 
 The admin runs the business: bookings, events, dishes, menus and people.
 
-**Events dashboard** (the **Events** tab, the first page after signing in)
+**Dashboard** (the **Dashboard** tab)
 
 - Four tiles at the top: upcoming events, pending requests, money collected, and balance owed.
 - **Booking requests** lists events clients have asked for. Tap **Approve** to confirm one (the event gets its QR code, and its menu starts with the dishes the client asked for) or **Reject** to decline it.
+- **Search** finds an event by name, client or venue, past ones included. **Calendar** shows a month at a time: tap a day to list its events.
 - Below that is the next event, with photos of its food, then the other upcoming events. **Show past and cancelled** reveals the rest. Events whose date has passed are marked completed automatically.
 - Tap any event to open it.
 
@@ -74,19 +75,21 @@ The admin runs the business: bookings, events, dishes, menus and people.
 - The **QR code** for the menu. **Open menu page** shows what guests see, and **Print QR** prints the code on its own for table cards.
 - **Cost:** the estimate (the quoted price per guest or, without one, the menu's dish prices added up, times the guest count), what has been paid, and the balance due.
 - **Dietary needs** of the guests, with how many dishes on the menu suit each one.
+- **Duplicate** starts a new event with the same client, menu and details. Pick the new date and staff.
 - **Prep sheet** opens a printable page for the kitchen: guests, dietary needs, each dish with its ingredients and allergens, and a checklist of every ingredient.
 - **Payments** the client has made, and the **Menu**, grouped by course. Tap a dish for its ingredients and allergens.
 - **Edit** changes any detail, the staff or the menu. **Mark completed** and **Cancel event** change its status. **Delete** removes an event that has no payments.
 
 **Dishes** (the **Dishes** tab): every dish profile, filterable by diet, allergens and search.
 
-- **New dish**, or tap a dish then **Edit**: name, description, course (appetizer, main, side, dessert, drink), price per guest, spice level, dietary tags and ingredients.
+- **New dish**, or **Edit** on a dish: name, description, course (appetizer, main, side, dessert, drink), price per guest, spice level, dietary tags and ingredients. Ticking Vegan also ticks Vegetarian.
 - **Allergens are worked out from the ingredients**, never typed in by hand. When adding a new ingredient, tick the allergens it contains.
 - **Photo:** paste an image link, tap **Find a photo** to search for one by the dish name, or leave it empty and a photo is found when you save.
-- A dish that is on an event's menu cannot be deleted.
+- **Delete** removes a dish. One that is on an event's menu cannot be deleted until it is taken off that menu.
 
 **People** (the **People** tab), with **Clients** and **Staff** tabs:
 
+- **Search** by name, email or phone number, and sort by first name (A to Z or Z to A) or last name.
 - **Add client** or **Add staff member** creates an account with a temporary password to give them. Staff accounts can only be made here.
 - **Edit** changes someone's details. Typing a new password resets theirs.
 - **Remove** deletes an account. A client with events on record cannot be removed, since their bookings and payments must stay on file.
@@ -96,7 +99,7 @@ The admin runs the business: bookings, events, dishes, menus and people.
 
 Staff work the events. Their access is read only: they can look everything up but not change it.
 
-- **Events** shows the events they are assigned to. **All events** shows every event.
+- **Dashboard** shows the events they are assigned to. **All events** shows every event.
 - An event's page has the date, time, venue, guest count, client, the other staff, the QR code, and the full menu.
 - Tap a dish to answer a guest's question on the spot: its description, ingredients, allergens, dietary tags and spice level.
 - **Prep sheet** opens the printable kitchen page for the event.
@@ -107,7 +110,7 @@ Staff work the events. Their access is read only: they can look everything up bu
 Clients are the people who book the caterer.
 
 1. **Sign up:** on the sign-in page tap **Create an account**, then enter your name, email, optional phone and a password.
-2. **Request an event:** on **My events** tap **Request an event**. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, tap your guests' dietary needs and how many guests have each, choose how it should be served, tap the dishes you would like, and add any notes. Tap **Send request**.
+2. **Request an event:** tap **Book an event** on the homepage, or **Request an event** on your dashboard. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, tap your guests' dietary needs and how many guests have each, choose how it should be served, tap the dishes you would like, and add any notes. Tap **Send request**.
 3. The request shows as **Pending** until the caterer answers, and you get an email when they do (if emails are set up). While it is pending you can open it and tap **Cancel request**.
 4. Once approved, open the event to see its details, menu, cost estimate and balance due, and the QR code to share with guests.
 5. **Make a payment** on an approved event: enter the amount, then pay by **Credit card** or **Apple Pay**. This is a demo and no money moves: only test card numbers are accepted, such as `4242 4242 4242 4242` with any future expiry and any 3 digit code. **Fill in the test card** does this for you.

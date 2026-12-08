@@ -1,15 +1,28 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
 import { coverNeeds } from '../lib/dietary';
+import { useFeedback } from '../lib/feedback';
 import { formatDate, formatMoney, toggle } from '../lib/format';
 import { Button, ButtonLink, Card, Chip, ChipGroup, DietaryNeedsInput, DietaryNeedsList, DishBrowser, ErrorText, Field, FormActions, Loading, PageHeader, ServiceStyleInput } from '../components';
 
 const EMPTY = { name: '', clientId: '', date: '', venue: '', guestCount: '', startTime: '', endTime: '', dishIds: [], staffIds: [], dietaryNeeds: [], serviceStyle: null, quotedPricePerGuest: '' };
 
+// A new event that starts as a copy of another (/events/new?from=12). The date and staff are
+// left out, since those are different every time.
+const copyOf = (event) => ({
+  ...Object.fromEntries(Object.keys(EMPTY).map((key) => [key, event[key]])),
+  dishIds: event.dishIds.length ? event.dishIds : event.requestedDishIds,
+  date: '',
+  staffIds: [],
+});
+
 export default function EventForm() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const from = id ? null : params.get('from');
+  const { toast } = useFeedback();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [form, setForm] = useState(null);
@@ -17,7 +30,7 @@ export default function EventForm() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([id ? api.event(id) : EMPTY, api.dishes(), api.tags(), api.staff(), api.clients(), api.events()]).then(
+    Promise.all([id ? api.event(id) : from ? api.event(from).then(copyOf) : EMPTY, api.dishes(), api.tags(), api.staff(), api.clients(), api.events()]).then(
       ([event, dishes, tags, staff, clients, events]) => {
         // A request with no menu yet starts with the dishes the client asked for.
         const wished = event?.status === 'REQUESTED' && !event.dishIds.length ? event.requestedDishIds : null;
@@ -33,11 +46,11 @@ export default function EventForm() {
         setOptions({ dishes, tags, clients, staff, menus });
       },
     ).catch((err) => setError(err.message));
-  }, [id]);
+  }, [id, from]);
 
   if (!form || !options) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
 
-  const backTo = id ? `/events/${id}` : '/events';
+  const backTo = id || from ? `/events/${id ?? from}` : '/events';
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const toggleDish = (dish) => setForm({ ...form, dishIds: toggle(form.dishIds, dish.id) });
   const selected = options.dishes.filter((d) => form.dishIds.includes(d.id));
@@ -64,6 +77,7 @@ export default function EventForm() {
         startTime: form.startTime || null,
         endTime: form.endTime || null,
       });
+      toast(id ? 'Event saved' : 'Event created');
       navigate(`/events/${saved.id}`);
     } catch (err) {
       setError(err.message);
@@ -73,6 +87,7 @@ export default function EventForm() {
   return (
     <form onSubmit={save} className="stack">
       <PageHeader title={id ? 'Edit event' : 'New event'} back={{ to: backTo }} />
+      {from && <p className="muted">Copied from an earlier event. Pick a date and staff, and change anything else you need.</p>}
 
       <Card as="section" className="form-grid">
         <Field label="Event name" wide>
@@ -133,7 +148,7 @@ export default function EventForm() {
             {selected.map((d) => <Chip key={d.id} on onClick={() => toggleDish(d)}>{d.name} ×</Chip>)}
           </div>
         )}
-        <DishBrowser dishes={options.dishes} tags={options.tags} onSelect={toggleDish} isSelected={(d) => form.dishIds.includes(d.id)} />
+        <DishBrowser byCourse dishes={options.dishes} tags={options.tags} onSelect={toggleDish} isSelected={(d) => form.dishIds.includes(d.id)} />
       </Card>
 
       <Card as="section" title="Price" className="stack">

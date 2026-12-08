@@ -46,7 +46,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/events" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

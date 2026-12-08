@@ -7,8 +7,8 @@ import { courseKey } from './courses';
 
 // Clickable dish summary: name, description and tags on the left, photo on the right.
 // `selected` highlights it (used by the menu builder). `showPrice` adds the price per guest
-// (admins, and a client looking at their own event).
-export default function DishCard({ dish, tags, onClick, selected, showPrice = false }) {
+// (admins, and a client looking at their own event). `actions` go in a row under the card's content.
+export default function DishCard({ dish, tags, onClick, selected, showPrice = false, actions }) {
   const course = courseKey(dish);
   const spiced = Number(dish.spiceLevel) > 0;
   const hasMeta = showPrice || spiced;
@@ -31,6 +31,7 @@ export default function DishCard({ dish, tags, onClick, selected, showPrice = fa
         </div>
         <DishPhoto dish={dish} />
       </button>
+      {actions && <div className="dish-actions">{actions}</div>}
     </div>
   );
 }

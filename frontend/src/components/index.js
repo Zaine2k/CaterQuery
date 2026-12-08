@@ -27,6 +27,7 @@ export { default as IconText } from './ui/IconText';
 
 // Layout
 export { default as Layout } from './layout/Layout';
+export { default as ProfileMenu } from './layout/ProfileMenu';
 export { default as Banner } from './layout/Banner';
 
 // Dishes and menus
@@ -41,6 +42,7 @@ export { default as TagFilter } from './dishes/TagFilter';
 
 // Events
 export { SERVICE_STYLES, ServiceStyleInput } from './events/ServiceStyle';
+export { default as EventCalendar } from './events/EventCalendar';
 export { default as NextEvent } from './events/NextEvent';
 export { default as EventRow, StatusBadge } from './events/EventRow';
 export { DietaryNeedsInput, DietaryNeedsList } from './events/DietaryNeeds';

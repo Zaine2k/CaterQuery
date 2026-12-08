@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { useFeedback } from '../lib/feedback';
 import { findDishPhoto } from '../lib/photoSearch';
 import {
   Button, ButtonLink, Card, Chip, ChipGroup, ErrorText, Field, FormActions, Loading, PageHeader, SpiceMeter, TagBadges,
@@ -15,6 +16,7 @@ const COURSES = [['APPETIZER', 'Appetizer'], ['MAIN', 'Main'], ['SIDE', 'Side'],
 export default function DishForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { toast, ask } = useFeedback();
   const [form, setForm] = useState(null);
   const [tags, setTags] = useState([]);
   const [ingredients, setIngredients] = useState([]);
@@ -44,6 +46,18 @@ export default function DishForm() {
   const allergenIds = [
     ...new Set(ingredients.filter((i) => form.ingredientIds.includes(i.id)).flatMap((i) => i.allergenIds)),
   ];
+
+  // Every vegan dish is also vegetarian: ticking Vegan ticks both, and unticking Vegetarian unticks both.
+  function setDiets(tagIds) {
+    const idOf = (name) => tags.find((t) => t.kind === 'diet' && t.name.toLowerCase() === name)?.id;
+    const vegan = idOf('vegan');
+    const vegetarian = idOf('vegetarian');
+    let next = tagIds;
+    if (vegan && vegetarian && next.includes(vegan) && !next.includes(vegetarian)) {
+      next = form.tagIds.includes(vegetarian) ? next.filter((t) => t !== vegan) : [...next, vegetarian];
+    }
+    setForm({ ...form, tagIds: next });
+  }
 
   async function addIngredient() {
     const name = newIngredient.name.trim();
@@ -79,6 +93,7 @@ export default function DishForm() {
       const photoUrl = form.photoUrl.trim() || (await findDishPhoto(form.name)) || '';
       const price = form.pricePerGuest === '' || form.pricePerGuest == null ? null : Number(form.pricePerGuest);
       await api.saveDish({ ...form, photoUrl, pricePerGuest: price, spiceLevel: Number(form.spiceLevel) || 0 });
+      toast(id ? 'Dish saved' : 'Dish added');
       navigate('/dishes');
     } catch (err) {
       setError(err.message);
@@ -87,9 +102,10 @@ export default function DishForm() {
   }
 
   async function remove() {
-    if (!confirm(`Delete "${form.name}"?`)) return;
+    if (!(await ask({ title: `Delete ${form.name}?`, text: 'This cannot be undone.', action: 'Delete' }))) return;
     try {
       await api.deleteDish(form.id);
+      toast('Dish deleted');
       navigate('/dishes');
     } catch (err) {
       setError(err.message);
@@ -141,7 +157,7 @@ export default function DishForm() {
 
       <Card as="section" className="stack">
         <h2>Dietary</h2>
-        <ChipGroup options={tagsOf('diet')} value={form.tagIds} onChange={(tagIds) => setForm({ ...form, tagIds })} />
+        <ChipGroup options={tagsOf('diet')} value={form.tagIds} onChange={setDiets} />
         <h2>Contains allergens</h2>
         {allergenIds.length ? (
           <TagBadges tagIds={allergenIds} tags={tags} />

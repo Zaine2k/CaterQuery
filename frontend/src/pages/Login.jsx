@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Button, Chip, ErrorText, Field, LogoMark } from '../components';
 
@@ -11,20 +11,19 @@ const DEMO = [
 
 export default function Login() {
   const { user, login } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  if (user) return <Navigate to="/events" replace />;
+  // Signed in: on to the page they were after, or the homepage.
+  if (user) return <Navigate to={location.state?.from || '/'} replace />;
 
   async function submit(e) {
     e.preventDefault();
     setError('');
     try {
       await login(email, password);
-      navigate(location.state?.from || '/events', { replace: true });
     } catch (err) {
       setError(err.message);
     }
@@ -45,7 +44,7 @@ export default function Login() {
         </Field>
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="primary">Sign in</Button>
-        <p className="muted">New client? <Link to="/register">Create an account</Link></p>
+        <p className="muted">New client? <Link to="/register" state={location.state}>Create an account</Link></p>
         <p className="muted"><Link to="/">Back to the homepage</Link></p>
         <div className="chip-row">
           <span className="label">Demo</span>

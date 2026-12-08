@@ -20,10 +20,12 @@ function cachedUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(cachedUser);
+  const [leaving, setLeaving] = useState(false); // the user tapped Sign out
 
   function remember(u) {
     if (u) localStorage.setItem(KEY, JSON.stringify(u));
     else localStorage.removeItem(KEY);
+    if (u) setLeaving(false);
     setUser(u);
   }
 
@@ -45,18 +47,22 @@ export function AuthProvider({ children }) {
   const refresh = async () => remember(await api.me());
 
   async function logout() {
+    setLeaving(true);
     remember(null);
     await api.logout().catch(() => {});
   }
 
-  return <AuthContext.Provider value={{ user, login, register, logout, refresh }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, leaving, login, register, logout, refresh }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);
 
+// Signing out goes to the homepage. Anyone else who is not signed in goes to the login page,
+// then back to the page they wanted.
 export function RequireAuth({ roles, children }) {
-  const { user } = useAuth();
+  const { user, leaving } = useAuth();
   const location = useLocation();
+  if (!user && leaving) return <Navigate to="/" replace />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/events" replace />;
   return children;
