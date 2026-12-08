@@ -6,7 +6,7 @@ CPSC 471 (Data Base Management Systems) project, University of Calgary: Divakar 
 
 **[Open the live website](https://caterquery.vercel.app/)**: sign in with a [test account](#test-accounts), or create your own.
 
-**[Watch the demo video](demo-video/CaterQuery-Demo.mp4)** (2 minutes): a client, the admin and staff each use the app to run one birthday party.
+**[Watch the demo video](https://youtu.be/zvAiM7bNTwA)** (2 minutes): a client, the admin and staff each use the app to run one birthday party.
 
 **Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Shared database](#shared-database-neon)
 
