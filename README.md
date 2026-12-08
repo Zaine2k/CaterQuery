@@ -4,6 +4,10 @@ A mobile-friendly web app that gives a catering business one place to manage its
 
 CPSC 471 (Data Base Management Systems) project, University of Calgary: Divakar Gaba, Zaine Ancheta, Hussain Butt, Kearmouy Heng.
 
+**[Open the live website](https://caterquery.vercel.app/)**: sign in with a [test account](#test-accounts), or create your own.
+
+**[Watch the demo video](demo-video/CaterQuery-Demo.mp4)** (2 minutes): a client, the admin and staff each use the app to run one birthday party.
+
 **Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Shared database](#shared-database-neon)
 
 ## Getting started
@@ -193,6 +197,7 @@ db/
   seed.sql               Demo data
   more_dishes.sql        Extra demo dishes, loaded after seed.sql
   migrations/            Updates for an existing database
+demo-video/              Demo video (mp4)
 docs/TEAM.md             How the work was split in the team
 ```
 
