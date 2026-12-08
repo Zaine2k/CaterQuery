@@ -29,6 +29,8 @@ npm run dev
 
 Open http://localhost:5173 and sign in with one of the test accounts below. The API runs at http://localhost:5000, and http://localhost:5000/api/health checks that it can reach the database.
 
+**Emails (optional):** clients are emailed when their booking is approved or rejected once the `SMTP_` settings in `backend/.env` are filled in (see `backend/.env.example`). The `.test` demo accounts are never emailed.
+
 To build for production, run `npm run build`. The built frontend is in `frontend/dist`.
 
 ## Test accounts
@@ -49,7 +51,9 @@ The demo data has four events: two upcoming and confirmed, one completed, and on
 
 The app has three kinds of account (admin, staff and client) and a public menu page for guests, who need no account. Everything works on a phone, and almost everything is done by tapping rather than typing.
 
-Every signed-in user has the same top bar: the pages for their role, **Account** (the person icon on a phone), and **Sign out**.
+The homepage (http://localhost:5173) is for people thinking of booking: it shows the popular dishes (the ones on the most event menus) and the whole menu, which they can narrow by course, diet, allergens, spice or search, then **Book an event** to create an account. Signed-in users go straight to their events.
+
+Every signed-in user has the same top bar: the pages for their role, **Account**, and **Sign out**. On a phone the pages are a tab bar along the bottom of the screen.
 
 ### Admin
 
@@ -58,17 +62,19 @@ The admin runs the business: bookings, events, dishes, menus and people.
 **Events dashboard** (the **Events** tab, the first page after signing in)
 
 - Four tiles at the top: upcoming events, pending requests, money collected, and balance owed.
-- **Booking requests** lists events clients have asked for. Tap **Approve** to confirm one (the event gets its menu and QR code) or **Reject** to decline it.
-- Below that are upcoming confirmed events. **Show completed & cancelled** reveals past ones. Events whose date has passed are marked completed automatically.
+- **Booking requests** lists events clients have asked for. Tap **Approve** to confirm one (the event gets its QR code, and its menu starts with the dishes the client asked for) or **Reject** to decline it.
+- Below that is the next event, with photos of its food, then the other upcoming events. **Show past and cancelled** reveals the rest. Events whose date has passed are marked completed automatically.
 - Tap any event to open it.
 
-**Creating an event for a client:** tap **New event**, then fill in the name, pick the client, date, times (optional), venue and guest count. Tap staff names to assign them. Build the menu by tapping dishes in the list below, which can be narrowed by diet (Halal, Vegan, ...), by allergens to avoid ("Free from"), or by search. Tap **Save event**. Assigning someone who is already working another event at the same time is refused.
+**Creating an event for a client:** tap **New event**, then fill in the name, pick the client, date, times (optional), venue and guest count. Tap staff names to assign them. Tap the guests' dietary needs and enter how many guests have each. Pick the **service style** (drop-off, buffet or cooked on site). Build the menu by tapping dishes in the list below, or start from **Add the dishes from another event**. As you pick, the form warns you if guests with a dietary need have no main they can eat. The list can be narrowed by diet (Halal, Vegan, ...), by allergens to avoid ("Free from"), or by search. Enter a **quoted price per guest** if you want to set the price yourself. Tap **Save event**. Assigning someone who is already working another event at the same time is refused.
 
 **An event's page**
 
 - Progress (requested, approved, confirmed, completed) and the details: date, time, venue, guests, client, staff.
 - The **QR code** for the menu. **Open menu page** shows what guests see, and **Print QR** prints the code on its own for table cards.
-- **Cost:** the estimate (each priced dish's price per guest, times the guest count), what has been paid, and the balance due.
+- **Cost:** the estimate (the quoted price per guest or, without one, the menu's dish prices added up, times the guest count), what has been paid, and the balance due.
+- **Dietary needs** of the guests, with how many dishes on the menu suit each one.
+- **Prep sheet** opens a printable page for the kitchen: guests, dietary needs, each dish with its ingredients and allergens, and a checklist of every ingredient.
 - **Payments** the client has made, and the **Menu**, grouped by course. Tap a dish for its ingredients and allergens.
 - **Edit** changes any detail, the staff or the menu. **Mark completed** and **Cancel event** change its status. **Delete** removes an event that has no payments.
 
@@ -93,6 +99,7 @@ Staff work the events. Their access is read only: they can look everything up bu
 - **Events** shows the events they are assigned to. **All events** shows every event.
 - An event's page has the date, time, venue, guest count, client, the other staff, the QR code, and the full menu.
 - Tap a dish to answer a guest's question on the spot: its description, ingredients, allergens, dietary tags and spice level.
+- **Prep sheet** opens the printable kitchen page for the event.
 - Staff never see prices or payments.
 
 ### Client
@@ -100,8 +107,8 @@ Staff work the events. Their access is read only: they can look everything up bu
 Clients are the people who book the caterer.
 
 1. **Sign up:** on the sign-in page tap **Create an account**, then enter your name, email, optional phone and a password.
-2. **Request an event:** on **My events** tap **Request an event**. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, and add any notes such as dietary needs. Tap **Send request**.
-3. The request shows as **Pending** until the caterer answers. While it is pending you can open it and tap **Cancel request**.
+2. **Request an event:** on **My events** tap **Request an event**. Tap a type (Wedding, Birthday, ...) or type a name, then pick the date, times, guest count and venue, tap your guests' dietary needs and how many guests have each, choose how it should be served, tap the dishes you would like, and add any notes. Tap **Send request**.
+3. The request shows as **Pending** until the caterer answers, and you get an email when they do (if emails are set up). While it is pending you can open it and tap **Cancel request**.
 4. Once approved, open the event to see its details, menu, cost estimate and balance due, and the QR code to share with guests.
 5. **Make a payment** on an approved event: enter the amount, then pay by **Credit card** or **Apple Pay**. This is a demo and no money moves: only test card numbers are accepted, such as `4242 4242 4242 4242` with any future expiry and any 3 digit code. **Fill in the test card** does this for you.
 6. **Payments** (top bar) lists every payment you have made and the total.
@@ -127,7 +134,7 @@ The API checks the role on every request, not just the pages:
 | Admin | Everything |
 | Staff | Read events, menus, dishes and the staff list, and edit their own account. No other changes, no prices or payments, no client list |
 | Client | Request an event, cancel a request while it is pending, pay towards an approved booking, read their own events and payments, and edit their own account. Nothing belonging to another client |
-| Not signed in | Sign in, sign up, and open a QR menu link |
+| Not signed in | See the homepage and its dishes (no prices), sign in, sign up, and open a QR menu link |
 
 Passwords are stored only as bcrypt hashes and checked inside PostgreSQL by the `authenticate_user` stored function. Signing in sets an HttpOnly session cookie signed with `AUTH_SECRET` from `backend/.env`. If `AUTH_SECRET` is empty the server still runs, but everyone is signed out each time it restarts.
 
@@ -135,7 +142,7 @@ For developers adding a backend route: `req.user` is `{ id, role, roleId, name, 
 
 ## Database
 
-PostgreSQL, with 19 tables, 21 stored procedures and functions, 4 views and 2 triggers. All of it is in [`db/`](db), and [`db/README.md`](db/README.md) documents every stored procedure, how API fields map to columns, and the changes from the relational model we submitted.
+PostgreSQL, with 22 tables, 23 stored procedures and functions, 5 views and 2 triggers. All of it is in [`db/`](db), and [`db/README.md`](db/README.md) documents every stored procedure, how API fields map to columns, and the changes from the relational model we submitted.
 
 | Command | What it does |
 | --- | --- |
@@ -143,6 +150,7 @@ PostgreSQL, with 19 tables, 21 stored procedures and functions, 4 views and 2 tr
 | `npm run db:schema` | Drops and rebuilds every table and loads the procedures, with no data |
 | `npm run db:seed` | Empties every table and reloads the demo data |
 | `npm run db:migrate` | Brings an existing database up to date without touching its data |
+| `npm run db:dishes` | Adds the extra demo dishes to an existing database. Only adds, never changes or removes anything |
 
 The app's main operations run through stored procedures, for example `request_booking`, `approve_booking`, `assign_staff_to_event` (which refuses double booking a staff member), `set_menu_dishes`, `search_dishes` (the diet and allergen filter), `get_public_menu` (the QR menu) and `record_credit_card_payment`.
 
@@ -180,6 +188,7 @@ db/
   schema.sql             Tables
   procedures.sql         Stored procedures, functions, views and triggers
   seed.sql               Demo data
+  more_dishes.sql        Extra demo dishes, loaded after seed.sql
   migrations/            Updates for an existing database
 docs/TEAM.md             How the work was split in the team
 ```

@@ -7,3 +7,10 @@ export async function getPublicMenu(token) {
   if (!res.ok) throw new Error('Menu unavailable.');
   return res.json();
 }
+
+// The homepage's dishes (backend/src/routes/publicDishes.js): { dishes, tags, ingredients }. No prices.
+export async function getPublicDishes() {
+  const res = await fetch('/api/public/dishes');
+  if (!res.ok) throw new Error('Dishes unavailable.');
+  return res.json();
+}

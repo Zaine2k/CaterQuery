@@ -1,12 +1,13 @@
 # Database
 
-PostgreSQL 14 or newer. Three files, loaded in this order:
+PostgreSQL 14 or newer. Four files, loaded in this order:
 
 | File | What it holds |
 | --- | --- |
-| `schema.sql` | The 19 tables. Running it drops and rebuilds everything. |
+| `schema.sql` | The 22 tables. Running it drops and rebuilds everything. |
 | `procedures.sql` | Views, stored procedures, functions and triggers. |
 | `seed.sql` | Demo data. Empties the tables first, so it can be run again any time. |
+| `more_dishes.sql` | 16 more demo dishes. Only adds, so it is safe on the shared database (`npm run db:dishes`). |
 
 ```bash
 npm run db:reset    # schema + procedures + seed (use this the first time)
@@ -22,6 +23,8 @@ npm run db:migrate  # bring an existing database up to date, keeping its data
 | `001_dish_course.sql` | `dish.course` |
 | `002_dish_photos.sql` | Photos for the demo dishes (a dish that already has one keeps it) |
 | `003_dish_price_spice.sql` | `dish.price_per_guest` and `dish.spice_level` |
+| `004_dietary_needs.sql` | `booking_needs_dietary_category` and `booking_avoids_allergen` |
+| `005_booking_choices.sql` | `booking_requests_dish`, `event.service_style` and `event.quoted_price_per_guest` |
 
 Re-running `procedures.sql` picks up new stored procedures, such as the account procedures used by **My account** and the **People** page.
 
@@ -56,9 +59,11 @@ Functions return a value, so call them with `SELECT`. Procedures do not, so call
 | `search_dishes(diet_ids, free_from_ids, search, event_id)` | `SELECT *` | Dishes that have every diet, none of the allergens, and match the search text. Every argument is optional |
 | `get_dish_allergens(dish_id)` | `SELECT *` | A dish's allergens, worked out from its ingredients |
 | `request_booking(client_id, name, date, start, end, guests, venue, description)` | `SELECT` | Client asks for an event. Creates the event and a pending booking, returns `booking_id` |
-| `approve_booking(booking_id, admin_id)` | `CALL` | Booking becomes approved, event confirmed, and the event gets its menu and QR token |
+| `approve_booking(booking_id, admin_id)` | `CALL` | Booking becomes approved, event confirmed, and the event gets its menu and QR token. An empty menu starts with the dishes the client asked for |
 | `reject_booking(booking_id, admin_id)` | `CALL` | Booking becomes rejected, event cancelled |
 | `create_event_for_client(admin_id, client_id, name, date, guests, venue, start, end)` | `SELECT` | Admin creates an event directly. Returns `event_id` |
+| `set_dietary_needs(event_id, tag_ids, guest_counts)` | `CALL` | Replaces the dietary needs of an event's guests. Refuses a need for more guests than are expected |
+| `get_menu_coverage(event_id)` | `SELECT *` | Each dietary need with how many mains and dishes on the menu suit it. `suitable_mains = 0` means those guests have no main they can eat |
 | `assign_staff_to_event(staff_id, event_id)` | `CALL` | Assigns staff, and refuses if they are already working another event at that time |
 | `set_menu_dishes(event_id, dish_ids)` | `CALL` | Replaces the event's menu with exactly these dishes |
 | `get_public_menu(qr_token)` | `SELECT *` | The dishes behind a QR code |
@@ -84,7 +89,7 @@ await query('SELECT * FROM search_dishes($1, $2)', [[1], [2]]);
 await query('CALL set_menu_dishes($1, $2)', [eventId, dishIds]);
 ```
 
-Four views are there to save joins: `user_account` (each user with their role), `dish_allergen` (each dish with its allergens), and `tag_list` and `dish_tag_list` (dietary categories and allergens as the single list of tags the frontend uses).
+Five views are there to save joins: `user_account` (each user with their role), `dish_allergen` (each dish with its allergens), `booking_need_list` (the dietary needs of each booking's guests), and `tag_list` and `dish_tag_list` (dietary categories and allergens as the single list of tags the frontend uses).
 
 Triggers: `enforce_single_role` (a user is an admin, a staff member or a client, never two) and `touch_menu` (keeps `menu.last_updated` correct when dishes are added or removed).
 
@@ -99,7 +104,7 @@ The API sends camelCase names. They line up with the database like this:
 | `dish.name`, `photoUrl` | `dish.dish_name`, `photo` (the image URL) |
 | `dish.course` | `dish.course`: `APPETIZER`, `MAIN`, `SIDE`, `DESSERT` or `DRINK`, default `MAIN` |
 | `dish.pricePerGuest`, `spiceLevel` | `dish.price_per_guest` (CAD, NULL = price on request), `dish.spice_level` (0 not spicy to 3 hot, default 0). The price is shown to admins and the event's client only, never staff; the public QR menu returns `spiceLevel` but never the price |
-| `event.estimate`, `paid`, `balance`, `unpricedCount` | Computed in the API: estimate is the sum of the menu's priced dishes times `expected_guest_count`; paid is the sum of COMPLETED payments; balance is estimate minus paid (never below 0); unpricedCount is menu dishes with no price |
+| `event.estimate`, `paid`, `balance`, `unpricedCount` | Computed in the API: estimate is `quoted_price_per_guest` or, without one, the sum of the menu's priced dishes, times `expected_guest_count`; paid is the sum of COMPLETED payments; balance is estimate minus paid (never below 0); unpricedCount is menu dishes with no price |
 | `dish.ingredientIds` | `dish_contains_ingredient` |
 | `tags` | `tag_list` view (dietary categories, plus allergens with ids offset by 1000) |
 | `dish.tagIds` | `dish_tag_list` view. Diet tags are stored in `dish_has_dietary_category`, allergen tags are derived |
@@ -107,6 +112,9 @@ The API sends camelCase names. They line up with the database like this:
 | `event.clientId` | `booking.client_id` (join on `event_id`) |
 | `event.staffIds` | `staff_assigned_to_event` |
 | `event.dishIds` | `menu_includes_dish` |
+| `event.dietaryNeeds` | `booking_needs_dietary_category` and `booking_avoids_allergen`, read through `get_menu_coverage` |
+| `event.serviceStyle`, `quotedPricePerGuest` | `event.service_style`, `event.quoted_price_per_guest` (never sent to staff) |
+| `event.requestedDishIds` | `booking_requests_dish` |
 | `event.qrToken` | `menu.qr_token` |
 
 Two things to know:
@@ -129,3 +137,6 @@ Building the app showed a few places where the model had to change. These need t
 9. **Dish** has a `course` column (appetizer, main, side, dessert or drink), so a menu can be grouped by course.
 10. **Dish** has `price_per_guest` and `spice_level` columns, used for event cost estimates and the spice meter.
 11. **Food Request** was added and then removed: guests order in person with the staff at the event, so the menu is view only.
+12. **Booking** has two new many to many relationships, each with a `guest_count`: `booking_needs_dietary_category` ("20 guests are halal") and `booking_avoids_allergen` ("5 guests avoid nuts").
+13. **Booking** to **Dish** is a new many to many relationship, `booking_requests_dish`: the dishes the client asked for.
+14. **Event** has `service_style` (drop-off, buffet or cooked on site) and `quoted_price_per_guest` columns.

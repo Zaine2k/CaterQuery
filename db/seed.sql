@@ -12,7 +12,8 @@
 
 BEGIN;
 
-TRUNCATE dish_has_dietary_category, menu_includes_dish,
+TRUNCATE booking_requests_dish, booking_needs_dietary_category, booking_avoids_allergen,
+         dish_has_dietary_category, menu_includes_dish,
          ingredient_can_be_allergen, dish_contains_ingredient,
          allergen, dietary_category, ingredient, dish, menu,
          credit_card, apple_pay, payment, booking, staff_assigned_to_event,
@@ -155,6 +156,12 @@ DECLARE
     v_lunch   INT;
     v_brunch  INT;
     v_dishes  INT[];
+    v_dinner  INT;
+    v_dinner_booking INT;
+    v_halal      INT;
+    v_vegan      INT;
+    v_vegetarian INT;
+    v_nuts       INT;
 BEGIN
     -- Three events created by the admin
     v_wedding := create_event_for_client(v_admin, v_morgan, 'Patel Wedding Reception',
@@ -203,9 +210,25 @@ BEGIN
     CALL complete_past_events();
 
     -- One request still waiting for the admin to approve or reject
-    PERFORM request_booking(v_casey, 'Nguyen New Year Dinner', CURRENT_DATE + 37,
+    v_dinner_booking := request_booking(v_casey, 'Nguyen New Year Dinner', CURRENT_DATE + 37,
         '18:00', '22:00', 45, 'Nguyen Corp HQ, Floor 12',
         'Vegetarian options needed for about half the guests.');
+
+    -- Dietary needs of the guests. Tag ids as in tag_list: allergens are offset by 1000.
+    v_halal      := (SELECT tag_id FROM tag_list WHERE name = 'Halal');
+    v_vegan      := (SELECT tag_id FROM tag_list WHERE name = 'Vegan');
+    v_vegetarian := (SELECT tag_id FROM tag_list WHERE name = 'Vegetarian');
+    v_nuts       := (SELECT tag_id FROM tag_list WHERE name = 'Nuts');
+    CALL set_dietary_needs(v_wedding, ARRAY[v_halal, v_vegan, v_nuts], ARRAY[60, 12, 5]);
+    v_dinner := (SELECT event_id FROM booking WHERE booking_id = v_dinner_booking);
+    CALL set_dietary_needs(v_dinner, ARRAY[v_vegetarian], ARRAY[22]);
+
+    -- How the food is served, a quoted price for the lunch, and the dishes Casey asked for
+    UPDATE event SET service_style = 'BUFFET' WHERE event_id IN (v_wedding, v_dinner);
+    UPDATE event SET service_style = 'DROP_OFF', quoted_price_per_guest = 32.00 WHERE event_id = v_lunch;
+    INSERT INTO booking_requests_dish (booking_id, dish_id)
+    SELECT v_dinner_booking, dish_id FROM dish
+    WHERE dish_name IN ('Hummus Platter', 'Teriyaki Tofu Bowl', 'Almond Cake');
 END;
 $$;
 

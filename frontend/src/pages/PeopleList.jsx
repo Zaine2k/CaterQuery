@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarX, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { CalendarDays, CalendarX, ChefHat, ChevronDown, Mail, Pencil, Phone, Plus, Trash2, UserRound, Users, Wallet } from 'lucide-react';
 import { api } from '../api';
 import { formatDate, formatMoney } from '../lib/format';
 import {
-  Avatar, Button, Card, Chip, EmptyState, ErrorText, Field, Loading, Modal, PageHeader,
+  Avatar, Banner, Button, Card, EmptyState, ErrorText, Field, IconText, Loading, Modal, PillTabs,
 } from '../components';
 
 const EMPTY = { firstName: '', lastName: '', email: '', phone: '', password: '' };
@@ -83,25 +83,27 @@ function PersonCard({ kind, person, onEdit, onRemove }) {
     }
   }
 
-  const summary = kind === 'staff'
-    ? `${person.upcomingCount} upcoming event${person.upcomingCount === 1 ? '' : 's'}`
-    : `${person.eventCount} event${person.eventCount === 1 ? '' : 's'} · ${formatMoney(person.totalPaid)} paid`;
+  const count = kind === 'staff' ? person.upcomingCount : person.eventCount;
 
   return (
-    <Card className="stack">
-      <button type="button" className="event-row" onClick={toggle} aria-expanded={open} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
-        <div className="person">
-          <Avatar name={person.name} size={40} />
-          <div>
-            <strong>{person.name}</strong>
-            <div className="muted">{person.email}{person.phone && ` · ${person.phone}`}</div>
-            <div className="muted">{summary}</div>
-          </div>
+    <Card className="person-card">
+      <div className="person-head">
+        <Avatar name={person.name} size={52} />
+        <div className="list-body">
+          <strong>{person.name}</strong>
+          <IconText icon={Mail}><a href={`mailto:${person.email}`}>{person.email}</a></IconText>
+          {person.phone && <IconText icon={Phone}><a href={`tel:${person.phone}`}>{person.phone}</a></IconText>}
+          {kind === 'client' && <IconText icon={Wallet}>{formatMoney(person.totalPaid)} paid</IconText>}
         </div>
-      </button>
+      </div>
       <div className="actions">
-        <Button size="small" onClick={() => onEdit(person)}><Pencil size={14} aria-hidden="true" />Edit</Button>
-        <Button size="small" variant="danger" onClick={() => onRemove(person)}><Trash2 size={14} aria-hidden="true" />Remove</Button>
+        <Button className={open ? 'open' : ''} onClick={toggle} aria-expanded={open}>
+          <CalendarDays size={16} aria-hidden="true" />
+          {count} {kind === 'staff' ? 'upcoming' : count === 1 ? 'event' : 'events'}
+          <ChevronDown className="turn" size={16} aria-hidden="true" />
+        </Button>
+        <Button onClick={() => onEdit(person)}><Pencil size={14} aria-hidden="true" />Edit</Button>
+        <Button variant="danger" onClick={() => onRemove(person)}><Trash2 size={14} aria-hidden="true" />Remove</Button>
       </div>
       {open && (
         <>
@@ -164,20 +166,23 @@ export default function PeopleList() {
   const noun = kind === 'staff' ? 'staff member' : 'client';
   return (
     <>
-      <PageHeader title="People">
+      <Banner title="People" text="Everyone with an account." plate={<Users size={44} />}>
         <Button variant="primary" onClick={() => setEditing(null)}><Plus size={16} aria-hidden="true" />Add {noun}</Button>
-      </PageHeader>
-      <div className="chip-row">
-        <Chip on={kind === 'client'} onClick={() => setParams({})}>Clients</Chip>
-        <Chip on={kind === 'staff'} onClick={() => setParams({ show: 'staff' })}>Staff</Chip>
-      </div>
+      </Banner>
+      <PillTabs
+        label="Show" value={kind} onChange={(k) => setParams(k === 'staff' ? { show: 'staff' } : {})}
+        options={[
+          { id: 'client', label: 'Clients', icon: <UserRound size={18} /> },
+          { id: 'staff', label: 'Staff', icon: <ChefHat size={18} /> },
+        ]}
+      />
       <ErrorText>{error}</ErrorText>
       {!people ? <Loading /> : people.length === 0 && !error ? (
         <EmptyState icon={Users} title={`No ${kind === 'staff' ? 'staff' : 'clients'} yet`}>
           {kind === 'staff' ? 'Add your staff here so they can be assigned to events.' : 'Clients appear here when they sign up, or you can add one.'}
         </EmptyState>
       ) : (
-        <div className="stack">
+        <div className="people-grid">
           {people.map((p) => <PersonCard key={p.id} kind={kind} person={p} onEdit={setEditing} onRemove={remove} />)}
         </div>
       )}

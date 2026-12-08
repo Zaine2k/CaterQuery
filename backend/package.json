@@ -8,14 +8,16 @@
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:schema": "node --env-file-if-exists=.env src/applySchema.js schema procedures",
-    "db:seed": "node --env-file-if-exists=.env src/applySchema.js seed",
-    "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed",
-    "db:migrate": "node --env-file-if-exists=.env src/applySchema.js migrations/001_dish_course migrations/002_dish_photos migrations/003_dish_price_spice procedures",
+    "db:seed": "node --env-file-if-exists=.env src/applySchema.js seed more_dishes",
+    "db:reset": "node --env-file-if-exists=.env src/applySchema.js schema procedures seed more_dishes",
+    "db:dishes": "node --env-file-if-exists=.env src/applySchema.js more_dishes",
+    "db:migrate": "node --env-file-if-exists=.env src/applySchema.js migrations/001_dish_course migrations/002_dish_photos migrations/003_dish_price_spice migrations/004_dietary_needs migrations/005_booking_choices procedures",
     "db:migrate:price": "node --env-file-if-exists=.env src/applySchema.js migrations/003_dish_price_spice"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "nodemailer": "^10.6.4",
     "pg": "^8.16.0"
   }
 }

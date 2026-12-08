@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { CalendarDays, Check, ClipboardList, Clock, MapPin, Pencil, Receipt, Trash2, User, Users, X } from 'lucide-react';
+import { CalendarDays, ChefHat, Check, ClipboardList, Clock, MapPin, Pencil, Receipt, Trash2, User, Users, X } from 'lucide-react';
 import { byId, formatDate, formatMoney } from '../lib/format';
 import {
-  Avatar, AvatarGroup, Button, ButtonLink, Card, EmptyState, ErrorText, FactList, IconText, Loading, MenuView,
-  PageHeader, ProgressBar, QrCard, StatusBadge, Timeline,
+  Avatar, AvatarGroup, Button, ButtonLink, Card, DietaryNeedsList, EmptyState, ErrorText, FactList, IconText, Loading, MenuView,
+  PageHeader, ProgressBar, QrCard, SERVICE_STYLES, StatusBadge, Timeline,
 } from '../components';
 import { Countdown } from '../components/events/EventRow';
 
@@ -86,6 +86,8 @@ export default function EventDetail() {
   };
   const canPay = isClient && event.bookingStatus === 'APPROVED';
 
+  // Until the admin builds a menu, a request shows the dishes the client asked for.
+  const wished = event.status === 'REQUESTED' && !event.dishIds.length && event.requestedDishIds.length > 0;
   const showPeople = user.role !== 'client';
   const staffNames = event.staffIds.map((s) => staff[s]?.name).filter(Boolean);
   const showPrice = isAdmin || isClient; // never staff
@@ -114,6 +116,7 @@ export default function EventDetail() {
             <Button variant="danger" onClick={remove}>{ico(Trash2)}Delete</Button>
           </>
         )}
+        {!isClient && <ButtonLink to={`/events/${event.id}/prep`}>{ico(ChefHat)}Prep sheet</ButtonLink>}
         {canPay && <ButtonLink variant="primary" to={`/events/${event.id}/pay`}>Make a payment</ButtonLink>}
         {isClient && event.status === 'REQUESTED' && <Button variant="danger" onClick={cancelRequest}>Cancel request</Button>}
       </PageHeader>
@@ -131,6 +134,7 @@ export default function EventDetail() {
             ['Date', <IconText key="d" icon={CalendarDays}>{formatDate(event.date)}<Countdown date={event.date} status={event.status} /></IconText>],
             time && ['Time', <IconText key="t" icon={Clock}>{time}</IconText>],
             ['Venue', <IconText key="v" icon={MapPin}>{event.venue}</IconText>],
+            event.serviceStyle && ['Service', <IconText key="ss" icon={SERVICE_STYLES[event.serviceStyle].Icon}>{SERVICE_STYLES[event.serviceStyle].label}</IconText>],
             ['Guests', <IconText key="g" icon={Users}>{event.guestCount}</IconText>],
             showPeople && ['Client', (
               <span key="c" className="person">
@@ -154,6 +158,12 @@ export default function EventDetail() {
         )}
       </div>
 
+      {event.dietaryNeeds.length > 0 && (
+        <Card title="Dietary needs" className="stack no-print">
+          <DietaryNeedsList needs={event.dietaryNeeds} showCoverage={!isClient && event.dishIds.length > 0} />
+        </Card>
+      )}
+
       {canSeePayments && event.estimate != null && (
         <Card title="Cost" className="stack no-print">
           <dl className="cost-grid">
@@ -162,6 +172,7 @@ export default function EventDetail() {
             <div className={Number(event.balance) > 0 ? 'due' : undefined}><dt>Balance due</dt><dd>{money(event.balance ?? 0)}</dd></div>
           </dl>
           <ProgressBar value={Number(event.paid ?? 0)} max={Number(event.estimate) || 1} label={`${money(event.paid ?? 0)} paid of ${money(event.estimate)}`} />
+          {event.quotedPricePerGuest != null && <p className="muted">Quoted at {money(event.quotedPricePerGuest)} per guest for {event.guestCount} guests.</p>}
           {event.unpricedCount > 0 && (
             <p className="muted">{event.unpricedCount} {event.unpricedCount === 1 ? 'dish is' : 'dishes are'} not priced yet, so the estimate may go up.</p>
           )}
@@ -192,8 +203,8 @@ export default function EventDetail() {
       )}
 
       <div className="stack no-print">
-        <h2>Menu</h2>
-        <MenuView dishes={dishes.filter((d) => event.dishIds.includes(d.id))} tags={tags} ingredients={ingredients} showPrice={showPrice} />
+        <h2>{wished ? 'Dishes requested' : 'Menu'}</h2>
+        <MenuView dishes={dishes.filter((d) => (wished ? event.requestedDishIds : event.dishIds).includes(d.id))} tags={tags} ingredients={ingredients} showPrice={showPrice} />
       </div>
     </>
   );

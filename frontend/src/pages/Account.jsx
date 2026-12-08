@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, UserRound } from 'lucide-react';
+import { KeyRound, LogOut, UserRound } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { Avatar, Button, Card, ErrorText, Field, Loading, PageHeader } from '../components';
+import { Avatar, Banner, Button, Card, ErrorText, Field, Loading } from '../components';
 
 const ROLE = { admin: 'Administrator', staff: 'Staff', client: 'Client' };
 
 // "My account": every role can see and change their own details and password.
 export default function Account() {
-  const { refresh } = useAuth();
+  const { refresh, logout } = useAuth();
   const [form, setForm] = useState(null);
   const [role, setRole] = useState('');
   const [error, setError] = useState('');
@@ -59,19 +59,13 @@ export default function Account() {
 
   const name = `${form.firstName} ${form.lastName}`.trim();
   return (
-    <div className="stack">
-      <PageHeader title="My account" />
-      <div className="person">
-        <Avatar name={name || '?'} size={48} />
-        <div>
-          <strong>{name}</strong>
-          <div className="muted">{ROLE[role] ?? role}</div>
-        </div>
-      </div>
+    <>
+      <Banner title={name || 'My account'} text={`${ROLE[role] ?? role} account`} plate={<Avatar name={name || '?'} size={88} />} />
 
+      <div className="account-grid">
       <form onSubmit={saveDetails}>
         <Card as="section" className="form-grid">
-          <h2 className="span-2"><UserRound size={18} aria-hidden="true" /> Your details</h2>
+          <h2 className="span-2 icon-title"><UserRound size={22} aria-hidden="true" />Your details</h2>
           <Field label="First name">
             <input value={form.firstName} onChange={set('firstName')} required maxLength={50} autoComplete="given-name" />
           </Field>
@@ -94,7 +88,7 @@ export default function Account() {
 
       <form onSubmit={savePassword}>
         <Card as="section" className="form-grid">
-          <h2 className="span-2"><KeyRound size={18} aria-hidden="true" /> Change password</h2>
+          <h2 className="span-2 icon-title"><KeyRound size={22} aria-hidden="true" />Change password</h2>
           <Field label="Current password" wide>
             <input type="password" value={pw.current} onChange={setP('current')} required autoComplete="current-password" />
           </Field>
@@ -111,6 +105,8 @@ export default function Account() {
           <div className="span-2"><ErrorText>{pwError}</ErrorText></div>
         </Card>
       </form>
-    </div>
+      </div>
+      <Button className="sign-out" onClick={logout}><LogOut size={18} aria-hidden="true" />Sign out</Button>
+    </>
   );
 }

@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../lib/auth';
-import { CalendarDays, Check, Inbox, Plus, Receipt, Wallet, X } from 'lucide-react';
-import { formatDate, formatMoney, today } from '../lib/format';
 import {
-  Button, ButtonLink, Card, Chip, EmptyState, ErrorText, EventRow, Loading, PageHeader, StatGrid, StatTile, TextButton,
+  CalendarClock, CalendarDays, ChefHat, Check, CreditCard, History, Inbox, Plus, Receipt, Users, Wallet, X,
+} from 'lucide-react';
+import { formatDate, formatMoney, relativeDays, today } from '../lib/format';
+import {
+  Banner, Button, ButtonLink, EmptyState, ErrorText, EventRow, Loading, NextEvent, PillTabs, StatGrid, StatTile, TextButton,
 } from '../components';
 
+// The first page after signing in: a dashboard for each role.
 export default function EventList() {
   const { user } = useAuth();
   const [events, setEvents] = useState(null);
+  const [dishes, setDishes] = useState([]); // only for the food photos, so the page works without them
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [mineOnly, setMineOnly] = useState(user.role === 'staff');
@@ -20,6 +24,7 @@ export default function EventList() {
     [],
   );
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { api.dishes().then((d) => setDishes(d ?? [])).catch(() => {}); }, []);
 
   async function decide(event, action) {
     if (action === 'reject' && !confirm(`Reject "${event.name}"?`)) return;
@@ -56,94 +61,121 @@ export default function EventList() {
     .filter((e) => user.role === 'client' || e.status !== 'REQUESTED')
     .sort((a, b) => b.date.localeCompare(a.date));
 
-  // Admin summary. Counts use every event, not the filtered list.
-  const upcomingConfirmed = events.filter((e) => e.status === 'CONFIRMED' && e.date >= now).sort(byDate);
-  const pendingCount = events.filter((e) => e.status === 'REQUESTED').length;
-  const collected = events.reduce((sum, e) => sum + Number(e.paid ?? 0), 0);
-  const owed = events.filter((e) => e.status === 'CONFIRMED').reduce((sum, e) => sum + Number(e.balance ?? 0), 0);
+  // Summary tiles. "Mine" is every event for an admin, the assigned ones for staff, and a client's own.
+  const isClient = user.role === 'client';
+  const mine = user.role === 'staff' ? events.filter((e) => e.staffIds.includes(user.roleId)) : isClient ? list : events;
+  const confirmed = mine.filter((e) => e.status === 'CONFIRMED' && e.date >= now).sort(byDate);
+  const soonest = confirmed[0];
+  const pendingCount = mine.filter((e) => e.status === 'REQUESTED').length;
+  const paid = mine.reduce((sum, e) => sum + Number(e.paid ?? 0), 0);
+  const owed = mine.filter((e) => e.status === 'CONFIRMED').reduce((sum, e) => sum + Number(e.balance ?? 0), 0);
+
+  // The soonest confirmed event gets the big card; the others are listed below it.
+  const next = upcoming.find((e) => e.status === 'CONFIRMED');
+  const others = upcoming.filter((e) => e !== next);
+  const nextFood = dishes.filter((d) => next?.dishIds.includes(d.id));
 
   const group = (items, old) => (
     <ul className={`event-list ${old ? 'past' : ''}`}>
-      {items.map((e) => <li key={e.id}><EventRow event={e} showBalance={isAdmin || user.role === 'client'} /></li>)}
+      {items.map((e) => <li key={e.id}><EventRow event={e} showBalance={isAdmin || isClient} /></li>)}
     </ul>
   );
 
   return (
     <>
-      <PageHeader title={user.role === 'client' ? 'My events' : 'Events'}>
-        {isAdmin && <ButtonLink variant="primary" to="/events/new"><Plus size={16} aria-hidden="true" />New event</ButtonLink>}
-        {user.role === 'client' && <ButtonLink variant="primary" to="/bookings/new"><Plus size={16} aria-hidden="true" />Request an event</ButtonLink>}
-      </PageHeader>
+      <Banner
+        title={`Hi, ${user.name.split(' ')[0]}`}
+        text={soonest ? `Your next event is ${relativeDays(soonest.date).toLowerCase()}.` : 'Nothing is coming up yet.'}
+        dishes={nextFood.length ? nextFood : dishes}
+        plate={<CalendarDays size={44} />}
+      >
+        {isAdmin && <ButtonLink variant="primary" to="/events/new"><Plus size={18} aria-hidden="true" />New event</ButtonLink>}
+        {isClient && <ButtonLink variant="primary" to="/bookings/new"><Plus size={18} aria-hidden="true" />Request an event</ButtonLink>}
+      </Banner>
       <ErrorText>{error}</ErrorText>
 
-      {isAdmin && (
-        <StatGrid>
-          <StatTile
-            icon={CalendarDays}
-            label="Upcoming events"
-            value={upcomingConfirmed.length}
-            hint={upcomingConfirmed.length ? `Next: ${formatDate(upcomingConfirmed[0].date)}` : 'Nothing scheduled'}
-          />
-          <StatTile
-            icon={Inbox}
-            label="Pending requests"
-            value={pendingCount}
-            hint={pendingCount ? 'Waiting for your answer' : 'All answered'}
-            tone={pendingCount > 0 ? 'warn' : undefined}
-          />
-          <StatTile icon={Wallet} label="Collected" value={formatMoney(collected)} hint="Paid across all events" />
-          <StatTile icon={Receipt} label="Balance owed" value={formatMoney(owed)} hint="On confirmed events" />
-        </StatGrid>
-      )}
-
-      {user.role === 'staff' && (
-        <div className="chip-row">
-          <Chip on={mineOnly} onClick={() => setMineOnly(true)}>Assigned to me</Chip>
-          <Chip on={!mineOnly} onClick={() => setMineOnly(false)}>All events</Chip>
-        </div>
-      )}
+      <StatGrid>
+        <StatTile
+          icon={CalendarDays} tone="accent" label="Upcoming events" value={confirmed.length}
+          hint={soonest ? `Next: ${formatDate(soonest.date)}` : 'Nothing scheduled'}
+        />
+        {user.role === 'staff' ? (
+          <StatTile icon={Users} label="Guests to serve" value={confirmed.reduce((sum, e) => sum + e.guestCount, 0)} hint="At your upcoming events" />
+        ) : (
+          <>
+            <StatTile
+              icon={Inbox} label="Pending requests" value={pendingCount} tone={pendingCount > 0 ? 'warn' : undefined}
+              hint={!pendingCount ? 'All answered' : isAdmin ? 'Waiting for your answer' : 'Waiting for our answer'}
+            />
+            <StatTile icon={Wallet} label={isAdmin ? 'Collected' : 'Paid'} value={formatMoney(paid)} hint="Across all events" />
+            <StatTile
+              icon={Receipt} label={isAdmin ? 'Balance owed' : 'Balance due'} value={formatMoney(owed)}
+              tone={owed > 0 ? 'warn' : undefined} hint="On confirmed events"
+            />
+          </>
+        )}
+      </StatGrid>
 
       {isAdmin && requests.length > 0 && (
-        <Card as="section" title={`Booking requests (${requests.length})`}>
+        <section className="dash-section">
+          <h2><Inbox size={22} aria-hidden="true" />Booking requests</h2>
           <ul className="event-list">
             {requests.sort(byDate).map((e) => (
-              <li key={e.id}>
+              <li key={e.id} className="request">
                 <EventRow event={e} showBalance />
                 <div className="actions">
-                  <Button variant="primary" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'approve')}>
-                    <Check size={16} aria-hidden="true" />Approve
+                  <Button variant="primary" disabled={busyId === e.id} onClick={() => decide(e, 'approve')}>
+                    <Check size={18} aria-hidden="true" />Approve
                   </Button>
-                  <Button variant="danger" size="small" disabled={busyId === e.id} onClick={() => decide(e, 'reject')}>
-                    <X size={16} aria-hidden="true" />Reject
+                  <Button variant="danger" disabled={busyId === e.id} onClick={() => decide(e, 'reject')}>
+                    <X size={18} aria-hidden="true" />Reject
                   </Button>
                 </div>
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
-      {upcoming.length ? group(upcoming) : (
-        <EmptyState
-          icon={CalendarDays}
-          title="No upcoming events"
-          action={
-            isAdmin ? <ButtonLink variant="primary" to="/events/new"><Plus size={16} aria-hidden="true" />New event</ButtonLink>
-            : user.role === 'client' ? <ButtonLink variant="primary" to="/bookings/new"><Plus size={16} aria-hidden="true" />Request an event</ButtonLink>
-            : undefined
-          }
-        >
-          {user.role === 'client' && 'Use "Request an event" to book one.'}
+      {user.role === 'staff' && (
+        <PillTabs
+          label="Which events" value={mineOnly} onChange={setMineOnly}
+          options={[{ id: true, label: 'Assigned to me' }, { id: false, label: 'All events' }]}
+        />
+      )}
+
+      {next && (
+        <section className="dash-section">
+          <h2><CalendarClock size={22} aria-hidden="true" />Next event</h2>
+          <NextEvent event={next} dishes={dishes}>
+            <ButtonLink to={`/events/${next.id}`}><CalendarDays size={18} aria-hidden="true" />View event</ButtonLink>
+            {isClient
+              ? <ButtonLink to={`/events/${next.id}/pay`}><CreditCard size={18} aria-hidden="true" />Make a payment</ButtonLink>
+              : <ButtonLink to={`/events/${next.id}/prep`}><ChefHat size={18} aria-hidden="true" />Prep sheet</ButtonLink>}
+          </NextEvent>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="dash-section">
+          <h2><CalendarDays size={22} aria-hidden="true" />{next ? 'More events' : 'Your requests'}</h2>
+          {group(others)}
+        </section>
+      )}
+
+      {!upcoming.length && (
+        <EmptyState icon={CalendarDays} title="No upcoming events">
+          {isClient && 'Tap "Request an event" to book one.'}
         </EmptyState>
       )}
 
       {rest.length > 0 && (
-        <>
-          <TextButton onClick={() => setShowOld(!showOld)}>
-            {showOld ? 'Hide' : 'Show'} completed &amp; cancelled ({rest.length})
+        <section className="dash-section">
+          <TextButton className="icon-link" aria-expanded={showOld} onClick={() => setShowOld(!showOld)}>
+            <History size={18} aria-hidden="true" />{showOld ? 'Hide' : 'Show'} past and cancelled ({rest.length})
           </TextButton>
           {showOld && group(rest, true)}
-        </>
+        </section>
       )}
     </>
   );

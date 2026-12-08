@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { query, transaction } from '../db.js';
 import { toId, toIdList } from './dishes.js';
+import { getNeeds, parseNeeds, saveNeeds } from '../dietaryNeeds.js';
+import { getRequestedDishIds, parseExtras, saveExtras } from '../eventExtras.js';
+import { emailBookingDecision } from '../email.js';
 
 // Events with their booking, client, assigned staff and menu. Mounted at /api/events.
 // Responses use the same camelCase shape as frontend/src/api/mockData.js.
@@ -35,6 +38,9 @@ const EVENT_SELECT = `
          e.venue,
          e.expected_guest_count AS "guestCount",
          e.event_status AS status,
+         -- Read through to_jsonb so this works before db/migrations/005_booking_choices.sql has run.
+         to_jsonb(e)->>'service_style' AS "serviceStyle",
+         (to_jsonb(e)->>'quoted_price_per_guest')::float8 AS "quotedPricePerGuest",
          b.booking_id AS "bookingId",
          b.booking_status AS "bookingStatus",
          b.description AS "bookingDescription",
@@ -57,9 +63,13 @@ const EVENT_SELECT = `
     LEFT JOIN app_user u ON u.user_id = c.user_id
     LEFT JOIN menu m ON m.event_id = e.event_id
     CROSS JOIN LATERAL (
-      -- estimate = sum of priced menu dishes x guests; unpricedCount = menu dishes still "on request"
-      SELECT ROUND(COALESCE(SUM((to_jsonb(d)->>'price_per_guest')::numeric), 0) * e.expected_guest_count, 2)::float8 AS estimate,
-             COUNT(*) FILTER (WHERE to_jsonb(d)->>'price_per_guest' IS NULL)::int AS "unpricedCount"
+      -- estimate = price per guest x guests. The price per guest is the admin's quote or, without
+      -- one, the sum of the menu's priced dishes. unpricedCount = menu dishes still "on request",
+      -- which only matters when there is no quote.
+      SELECT ROUND(COALESCE((to_jsonb(e)->>'quoted_price_per_guest')::numeric,
+                            SUM((to_jsonb(d)->>'price_per_guest')::numeric), 0) * e.expected_guest_count, 2)::float8 AS estimate,
+             CASE WHEN to_jsonb(e)->>'quoted_price_per_guest' IS NULL
+                  THEN COUNT(*) FILTER (WHERE to_jsonb(d)->>'price_per_guest' IS NULL) ELSE 0 END::int AS "unpricedCount"
         FROM menu_includes_dish mid
         JOIN dish d ON d.dish_id = mid.dish_id
        WHERE mid.event_id = e.event_id
@@ -84,9 +94,11 @@ export async function listEvents(db, { statuses = [], staffId = null, clientId =
   return rows;
 }
 
+// One event, with its guests' dietary needs and the dishes the client asked for (the list above leaves those out).
 export async function getEvent(db, id) {
   const { rows } = await db.query(`${EVENT_SELECT} WHERE e.event_id = $1`, [id]);
-  return rows[0] ?? null;
+  if (!rows[0]) return null;
+  return { ...rows[0], dietaryNeeds: await getNeeds(db, id), requestedDishIds: await getRequestedDishIds(db, id) };
 }
 
 // The event as this user is allowed to see it: admins and staff see every event,
@@ -129,7 +141,12 @@ function parseEvent(body = {}) {
   if (body.staffIds !== undefined && !staffIds) return { error: 'staffIds must be a list of staff ids.' };
   if (body.dishIds !== undefined && !dishIds) return { error: 'dishIds must be a list of dish ids.' };
 
-  return { event: { name, date, guestCount, venue, ...times, staffIds, dishIds } };
+  const { needs, error } = parseNeeds(body.dietaryNeeds);
+  if (error) return { error };
+  const { extras, error: extrasError } = parseExtras(body);
+  if (extrasError) return { error: extrasError };
+
+  return { event: { name, date, guestCount, venue, ...times, staffIds, dishIds, needs, extras } };
 }
 
 // GET /api/events?status=confirmed,requested&staffId=3&clientId=2
@@ -160,7 +177,8 @@ router.get('/:id', async (req, res) => {
   res.json(event);
 });
 
-// POST /api/events { clientId, name, date, guestCount, venue, startTime, endTime, staffIds, dishIds }
+// POST /api/events { clientId, name, date, guestCount, venue, startTime, endTime, staffIds, dishIds, dietaryNeeds,
+//                    serviceStyle, quotedPricePerGuest }
 // An admin creates a confirmed event (with its approved booking and menu) for a client.
 // The admin is the signed-in user (index.js only lets admins reach this route).
 router.post('/', async (req, res) => {
@@ -181,6 +199,8 @@ router.post('/', async (req, res) => {
         await client.query('CALL assign_staff_to_event($1, $2)', [staffId, eventId]);
       }
       await client.query('CALL set_menu_dishes($1, $2)', [eventId, event.dishIds ?? []]);
+      await saveNeeds(client, eventId, event.needs);
+      await saveExtras(client, eventId, event.extras);
       return getEvent(client, eventId);
     });
     res.status(201).json(created);
@@ -190,7 +210,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/events/:id - same body as POST (adminId not needed).
-// staffIds / dishIds are only changed when present in the body.
+// staffIds / dishIds / dietaryNeeds / serviceStyle / quotedPricePerGuest are only changed when present in the body.
 router.put('/:id', async (req, res) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res);
@@ -231,6 +251,8 @@ router.put('/:id', async (req, res) => {
       if (event.dishIds) {
         await client.query('CALL set_menu_dishes($1, $2)', [id, event.dishIds]);
       }
+      await saveNeeds(client, id, event.needs);
+      await saveExtras(client, id, event.extras);
       return getEvent(client, id);
     });
     if (!updated) return notFound(res);
@@ -290,6 +312,7 @@ async function decideBooking(req, res, procedure) {
     });
     if (result.missing) return notFound(res);
     if (result.noBooking) return res.status(404).json({ error: 'This event has no booking.' });
+    await emailBookingDecision(result.event, procedure === 'approve_booking');
     res.json(result.event);
   } catch (err) {
     sendDbError(res, err);

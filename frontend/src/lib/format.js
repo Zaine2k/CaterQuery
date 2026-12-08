@@ -21,6 +21,9 @@ export function filterDishes(dishes, { diet = [], free = [], search = '' } = {})
 export const toggle = (list, value) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
+// Wikimedia photos come in fixed widths (250, 330, 500, 960). Asks for the one that fits.
+export const photoAt = (dish, width) => ({ ...dish, photoUrl: (dish.photoUrl ?? '').replace('/960px-', `/${width}px-`) });
+
 export const formatMoney = (n) =>
   n == null ? '' : new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(n);
 

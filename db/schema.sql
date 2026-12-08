@@ -11,6 +11,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- crypt() and gen_salt() for passwor
 DROP TABLE IF EXISTS staff_assignment, event_dish, dish_tag, dish_ingredient, dietary_tag, food_request CASCADE;
 
 DROP TABLE IF EXISTS
+    booking_requests_dish, booking_needs_dietary_category, booking_avoids_allergen,
     dish_has_dietary_category, menu_includes_dish,
     ingredient_can_be_allergen, dish_contains_ingredient,
     allergen, dietary_category, ingredient, dish, menu,
@@ -61,6 +62,10 @@ CREATE TABLE event (
     start_time            TIME,
     end_time              TIME,
     venue                 VARCHAR(200),
+    service_style         VARCHAR(10)                 -- how the food is served; NULL = not decided
+                          CHECK (service_style IN ('DROP_OFF', 'BUFFET', 'ON_SITE')),
+    quoted_price_per_guest NUMERIC(8, 2)              -- CAD; NULL = add up the menu's dishes instead
+                          CHECK (quoted_price_per_guest >= 0),
     CHECK (end_time > start_time)
 );
 
@@ -195,6 +200,30 @@ CREATE TABLE dish_has_dietary_category (
     dietary_category_id  INT NOT NULL
                          REFERENCES dietary_category (dietary_category_id) ON DELETE CASCADE,
     PRIMARY KEY (dish_id, dietary_category_id)
+);
+
+-- Booking NEEDS Dietary Category (M:N, with how many guests)
+CREATE TABLE booking_needs_dietary_category (
+    booking_id           INT NOT NULL REFERENCES booking (booking_id) ON DELETE CASCADE,
+    dietary_category_id  INT NOT NULL
+                         REFERENCES dietary_category (dietary_category_id) ON DELETE RESTRICT,
+    guest_count          INT NOT NULL CHECK (guest_count > 0),
+    PRIMARY KEY (booking_id, dietary_category_id)
+);
+
+-- Booking AVOIDS Allergen (M:N, with how many guests)
+CREATE TABLE booking_avoids_allergen (
+    booking_id   INT NOT NULL REFERENCES booking (booking_id)   ON DELETE CASCADE,
+    allergen_id  INT NOT NULL REFERENCES allergen (allergen_id) ON DELETE RESTRICT,
+    guest_count  INT NOT NULL CHECK (guest_count > 0),
+    PRIMARY KEY (booking_id, allergen_id)
+);
+
+-- Booking REQUESTS Dish (M:N): what the client would like. The menu is still the admin's decision.
+CREATE TABLE booking_requests_dish (
+    booking_id  INT NOT NULL REFERENCES booking (booking_id) ON DELETE CASCADE,
+    dish_id     INT NOT NULL REFERENCES dish (dish_id)       ON DELETE CASCADE,
+    PRIMARY KEY (booking_id, dish_id)
 );
 
 -- ============================================================

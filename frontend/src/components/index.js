@@ -12,6 +12,7 @@ export { default as Field } from './ui/Field';
 export { default as LogoMark } from './ui/Logo';
 export { default as FormActions } from './ui/FormActions';
 export { default as Loading } from './ui/Loading';
+export { default as PillTabs } from './ui/PillTabs';
 export { default as Modal } from './ui/Modal';
 export { default as PageHeader } from './ui/PageHeader';
 export { default as SearchInput } from './ui/SearchInput';
@@ -26,6 +27,7 @@ export { default as IconText } from './ui/IconText';
 
 // Layout
 export { default as Layout } from './layout/Layout';
+export { default as Banner } from './layout/Banner';
 
 // Dishes and menus
 export { default as DishBrowser } from './dishes/DishBrowser';
@@ -38,5 +40,8 @@ export { default as TagBadges } from './dishes/TagBadges';
 export { default as TagFilter } from './dishes/TagFilter';
 
 // Events
+export { SERVICE_STYLES, ServiceStyleInput } from './events/ServiceStyle';
+export { default as NextEvent } from './events/NextEvent';
 export { default as EventRow, StatusBadge } from './events/EventRow';
+export { DietaryNeedsInput, DietaryNeedsList } from './events/DietaryNeeds';
 export { default as QrCard } from './events/QrCard';
