@@ -10,7 +10,7 @@ CPSC 471 (Data Base Management Systems) project, University of Calgary: Divakar 
 
 [![Watch the CaterQuery demo video on YouTube](demo-video/thumbnail.png)](https://youtu.be/zvAiM7bNTwA)
 
-**Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Deployment](#deployment-vercel) · [Shared database](#shared-database-neon)
+**Contents:** [Getting started](#getting-started) · [Test accounts](#test-accounts) · [User guide](#user-guide) · [Who can do what](#who-can-do-what) · [Database](#database) · [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Deployment](#deployment-vercel) · [Database hosting](#database-hosting-neon)
 
 ## Getting started
 
@@ -212,17 +212,8 @@ The live website runs on Vercel: the built frontend (`npm run build`, output in 
 - `DATABASE_URL`: a PostgreSQL connection string. On Neon, use the pooled one.
 - `AUTH_SECRET`: any long random string. Without it, people are signed out at random.
 
-The test accounts are public, so give the site its own database or Neon branch, not the team's shared one. Print QR codes from the live website: a code points to the address it was made on.
+The test accounts are public, so give your copy its own database or Neon branch. Print QR codes from the live website: a code points to the address it was made on.
 
-## Shared database (Neon)
+## Database hosting (Neon)
 
-Instead of a local database, the backend can point at the team's shared Neon database. Ask Zaine for the connection string and put it in your own `backend/.env` as `DATABASE_URL`. Never commit it: `.env` files are gitignored. Skip step 3 of Getting started when you use it, and run `npm run db:migrate` instead after pulling changes that add columns or procedures.
-
-### Be careful when resetting the database
-
-`npm run db:reset` and `npm run db:schema` **drop every table and rebuild it**, and `npm run db:seed` **empties every table** before loading the demo data. They run against whatever `DATABASE_URL` is in `backend/.env`. If that points at the shared Neon database, everyone's data is wiped. `npm run db:migrate` is the safe one.
-
-- Before running any of them, check that `DATABASE_URL` in `backend/.env` points where you think it does: `localhost` for your own database, a `neon.tech` address for the shared one.
-- Do not reset the shared database without telling the team first.
-- To try something out, use a local database or your own Neon branch, not the shared database.
-- If the shared database is wiped by mistake, Neon can restore it to any point in the last 6 hours: open the project in the [Neon console](https://console.neon.tech) and use **Restore**. Act quickly, since older changes cannot be recovered.
+The live website's PostgreSQL database is hosted on [Neon](https://neon.tech), a serverless Postgres service. The app treats it like any other PostgreSQL server: the backend connects with the standard `pg` driver ([`backend/src/db.js`](backend/src/db.js)) using the connection string in `DATABASE_URL`, so the same code runs against a local database or Neon.
